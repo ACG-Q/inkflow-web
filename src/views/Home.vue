@@ -12,7 +12,7 @@
 
     <div class="template-grid">
       <div v-if="loading" class="loading-placeholder">正在加载模板库...</div>
-      <div v-else-if="!templates.length" class="empty-state">
+      <div v-else-if="!templates.length && !loadError" class="empty-state">
         <div>📭</div>
         <h2>暂无任何模板</h2>
         <p>点击右上角"创建新模板"来开启您的第一个协议。</p>
@@ -50,6 +50,11 @@ const loadError = ref(false)
 const { toastMessage, toastVisible, showToast } = useToast()
 const toastBg = ref('rgba(30, 41, 59, 0.95)')
 
+function notify(msg: string, isError = false) {
+  toastBg.value = isError ? 'rgba(211, 47, 47, 0.95)' : 'rgba(30, 41, 59, 0.95)'
+  showToast(msg)
+}
+
 function formatDate(iso?: string) {
   return new Date(iso || Date.now()).toLocaleDateString('zh-CN')
 }
@@ -82,10 +87,10 @@ async function deleteTemplate(t: Template) {
         fetchTemplates()
       }
     } else {
-      showToast('删除失败: ' + ((result as { error?: string }).error || '未知错误'), true)
+      notify('删除失败: ' + ((result as { error?: string }).error || '未知错误'), true)
     }
   } catch {
-    showToast('请求失败，请检查网络', true)
+    notify('请求失败，请检查网络', true)
   }
 }
 
