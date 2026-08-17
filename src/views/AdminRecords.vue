@@ -66,7 +66,7 @@
     </div>
 
     <!-- 图片预览模态框 -->
-    <div v-if="previewImageUrl !== null" class="modal" @click.self="closePreview">
+    <div v-if="previewImageUrl !== null" id="imagePreviewModal" class="modal" @click.self="closePreview">
       <div class="modal-content" style="max-width: 90vw; width: auto;">
         <div class="modal-header">
           <h3>🖼️ 签署图片预览</h3>
