@@ -85,6 +85,10 @@
     border-color: var(--color-primary);
 }
 
+.action-card.clickable {
+    cursor: pointer;
+}
+
 .action-icon {
     font-size: 3rem;
     margin-bottom: 0.75rem;

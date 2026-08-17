@@ -40,7 +40,7 @@
         <div class="action-title">签署记录</div>
         <div class="action-desc">查看所有签署历史，下载签署图片</div>
       </router-link>
-      <div class="action-card" style="cursor:pointer;" @click="triggerImport">
+      <div class="action-card clickable" @click="triggerImport">
         <div class="action-icon">📥</div>
         <div class="action-title">导入模板</div>
         <div class="action-desc">从 ZIP 包导入协议模板（含背景图）</div>
@@ -86,12 +86,8 @@ async function onImportChange(e: Event) {
   if (!file) return
   try {
     const data = await api.importTemplate(file)
-    if (data.id) {
-      alert(`模板"${data.name}"导入成功！`)
-      loadStats()
-    } else {
-      alert('导入失败: ' + ((data as { error?: string }).error || '未知错误'))
-    }
+    alert(`模板"${data.name}"导入成功！`)
+    loadStats()
   } catch (err) {
     alert('导入请求失败: ' + (err as Error).message)
   }
