@@ -57,11 +57,21 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { api } from '@/api'
 import type { FontItem } from '@/types'
 import { useToast } from '@/composables/useToast'
 import '../styles/admin_fonts.css'
+
+const ALLOWED_FONT_EXTS = ['ttf', 'otf', 'woff', 'woff2']
+
+function getFontExt(file: File) {
+  return file.name.split('.').pop()?.toLowerCase() || ''
+}
+
+function defaultNameFromFile(file: File) {
+  return file.name.replace(/\.[^/.]+$/, '')
+}
 
 const fonts = ref<FontItem[]>([])
 const fontsLoading = ref(true)
@@ -71,13 +81,7 @@ const fileInput = ref<HTMLInputElement | null>(null)
 const dragOver = ref(false)
 const editingId = ref<string | null>(null)
 const editingName = ref('')
-const { toastMessage, toastVisible, showToast } = useToast()
-const toastBg = ref('rgba(0,0,0,0.8)')
-
-function notify(msg: string, isError = false) {
-  toastBg.value = isError ? 'rgba(211, 47, 47, 0.95)' : 'rgba(0,0,0,0.8)'
-  showToast(msg)
-}
+const { toastMessage, toastVisible, toastBg, showToast } = useToast()
 
 function injectFontFace(font: FontItem) {
   const styleId = `font-${font.id}`
@@ -110,10 +114,10 @@ async function loadFonts() {
 
 async function upload() {
   const file = fileInput.value?.files?.[0]
-  if (!file) { notify('请先选择字体文件', true); return }
-  const ext = file.name.split('.').pop()?.toLowerCase() || ''
-  if (!['ttf', 'otf', 'woff', 'woff2'].includes(ext)) {
-    notify('不支持的字体格式，仅支持 .ttf/.otf/.woff/.woff2', true)
+  if (!file) { showToast('请先选择字体文件', true); return }
+  const ext = getFontExt(file)
+  if (!ALLOWED_FONT_EXTS.includes(ext)) {
+    showToast('不支持的字体格式，仅支持 .ttf/.otf/.woff/.woff2', true)
     return
   }
   await doUpload(file, displayName.value.trim())
@@ -122,23 +126,19 @@ async function upload() {
 async function doUpload(file: File, name: string) {
   try {
     const data = await api.uploadFont(file, name)
-    if (data.success) {
-      notify(`字体"${data.display_name}"上传成功`)
-      displayName.value = ''
-      if (fileInput.value) fileInput.value.value = ''
-      loadFonts()
-    } else {
-      notify((data as { error?: string }).error || '上传失败', true)
-    }
-  } catch {
-    notify('上传请求失败', true)
+    showToast(`字体"${data.display_name}"上传成功`, false, 'rgba(0,0,0,0.8)')
+    displayName.value = ''
+    if (fileInput.value) fileInput.value.value = ''
+    loadFonts()
+  } catch (err) {
+    showToast((err as Error).message || '上传请求失败', true)
   }
 }
 
 function onFileChange() {
   const file = fileInput.value?.files?.[0]
   if (file && !displayName.value.trim()) {
-    displayName.value = file.name.replace(/\.[^/.]+$/, '')
+    displayName.value = defaultNameFromFile(file)
   }
 }
 
@@ -146,13 +146,13 @@ async function onDrop(e: DragEvent) {
   dragOver.value = false
   const file = e.dataTransfer?.files?.[0]
   if (!file) return
-  const ext = file.name.split('.').pop()?.toLowerCase() || ''
-  if (!['ttf', 'otf', 'woff', 'woff2'].includes(ext)) {
-    notify('不支持的字体格式，仅支持 .ttf/.otf/.woff/.woff2', true)
+  const ext = getFontExt(file)
+  if (!ALLOWED_FONT_EXTS.includes(ext)) {
+    showToast('不支持的字体格式，仅支持 .ttf/.otf/.woff/.woff2', true)
     return
   }
   let name = displayName.value.trim()
-  if (!name) name = file.name.replace(/\.[^/.]+$/, '')
+  if (!name) name = defaultNameFromFile(file)
   displayName.value = name
   await doUpload(file, name)
 }
@@ -168,14 +168,11 @@ async function saveRename(font: FontItem) {
   editingId.value = null
   if (!newName || newName === font.display_name) return
   try {
-    const data = await api.updateFont(font.id, newName)
-    if (data.success) {
-      notify('名称已更新')
-    } else {
-      notify((data as { error?: string }).error || '更新失败', true)
-    }
-  } catch {
-    notify('请求失败', true)
+    await api.updateFont(font.id, newName)
+    document.getElementById(`font-${font.id}`)?.remove()
+    showToast('名称已更新', false, 'rgba(0,0,0,0.8)')
+  } catch (err) {
+    showToast((err as Error).message || '请求失败', true)
   }
   loadFonts()
 }
@@ -183,17 +180,26 @@ async function saveRename(font: FontItem) {
 async function remove(font: FontItem) {
   if (!confirm('确定要删除该字体吗？')) return
   try {
-    const res = await api.deleteFont(font.id)
-    if (res.success) {
-      notify('字体已删除')
-    } else {
-      notify((res as { error?: string }).error || '删除失败', true)
-    }
-  } catch {
-    notify('删除请求失败', true)
+    await api.deleteFont(font.id)
+    showToast('字体已删除', false, 'rgba(0,0,0,0.8)')
+  } catch (err) {
+    showToast((err as Error).message || '删除请求失败', true)
   }
   loadFonts()
 }
 
-onMounted(loadFonts)
+function preventDocumentDefaults(e: Event) {
+  e.preventDefault()
+}
+
+onMounted(() => {
+  document.addEventListener('dragover', preventDocumentDefaults)
+  document.addEventListener('drop', preventDocumentDefaults)
+  loadFonts()
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('dragover', preventDocumentDefaults)
+  document.removeEventListener('drop', preventDocumentDefaults)
+})
 </script>

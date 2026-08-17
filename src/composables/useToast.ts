@@ -6,9 +6,9 @@ export function useToast() {
   const toastBg = ref('rgba(30, 41, 59, 0.95)')
   let timer: number | undefined
 
-  function showToast(msg: string, isError = false) {
+  function showToast(msg: string, isError = false, bg?: string) {
     toastMessage.value = msg
-    toastBg.value = isError ? 'rgba(211, 47, 47, 0.95)' : 'rgba(30, 41, 59, 0.95)'
+    toastBg.value = bg || (isError ? 'rgba(211, 47, 47, 0.95)' : 'rgba(30, 41, 59, 0.95)')
     toastVisible.value = true
     if (timer) window.clearTimeout(timer)
     timer = window.setTimeout(() => {
