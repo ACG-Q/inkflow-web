@@ -47,13 +47,7 @@ import '../styles/index.css'
 const templates = ref<Template[]>([])
 const loading = ref(true)
 const loadError = ref(false)
-const { toastMessage, toastVisible, showToast } = useToast()
-const toastBg = ref('rgba(30, 41, 59, 0.95)')
-
-function notify(msg: string, isError = false) {
-  toastBg.value = isError ? 'rgba(211, 47, 47, 0.95)' : 'rgba(30, 41, 59, 0.95)'
-  showToast(msg)
-}
+const { toastMessage, toastVisible, toastBg, showToast } = useToast()
 
 function formatDate(iso?: string) {
   return new Date(iso || Date.now()).toLocaleDateString('zh-CN')
@@ -87,10 +81,10 @@ async function deleteTemplate(t: Template) {
         fetchTemplates()
       }
     } else {
-      notify('删除失败: ' + ((result as { error?: string }).error || '未知错误'), true)
+      showToast('删除失败: ' + ((result as { error?: string }).error || '未知错误'), true)
     }
   } catch {
-    notify('请求失败，请检查网络', true)
+    showToast('请求失败，请检查网络', true)
   }
 }
 

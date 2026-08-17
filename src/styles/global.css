@@ -191,7 +191,6 @@ body {
     color: white;
     border-radius: 2rem;
     box-shadow: var(--shadow-lg);
-    display: none;
     z-index: 1000;
     font-size: 0.875rem;
     font-weight: 500;
