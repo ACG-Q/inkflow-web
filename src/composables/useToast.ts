@@ -11,7 +11,7 @@ export function useToast() {
     if (timer) window.clearTimeout(timer)
     timer = window.setTimeout(() => {
       toastVisible.value = false
-    }, isError ? 3000 : 3000)
+    }, 3000)
   }
 
   return { toastMessage, toastVisible, showToast }
