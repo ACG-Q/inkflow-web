@@ -39,6 +39,7 @@ export interface Rule {
 export interface Template {
   id: number
   name: string
+  created_at?: string
   bg_image_url: string
   width: number
   height: number
