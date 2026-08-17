@@ -31,7 +31,7 @@
 
     <div id="fontListContainer">
       <div v-if="fontsLoading" class="loading">加载字体列表中...</div>
-      <div v-else-if="!fonts.length" class="empty-state">暂无字体，请上传一个字体文件开始使用。</div>
+      <div v-else-if="!fonts.length && !fontsError" class="empty-state">暂无字体，请上传一个字体文件开始使用。</div>
       <div v-else class="font-grid">
         <div v-for="font in fonts" :key="font.id" class="font-card">
           <div class="font-preview" :style="{ fontFamily: `'${font.display_name}', monospace` }">预览文字：AaBbCc 123</div>
@@ -146,6 +146,11 @@ async function onDrop(e: DragEvent) {
   dragOver.value = false
   const file = e.dataTransfer?.files?.[0]
   if (!file) return
+  const ext = file.name.split('.').pop()?.toLowerCase() || ''
+  if (!['ttf', 'otf', 'woff', 'woff2'].includes(ext)) {
+    notify('不支持的字体格式，仅支持 .ttf/.otf/.woff/.woff2', true)
+    return
+  }
   let name = displayName.value.trim()
   if (!name) name = file.name.replace(/\.[^/.]+$/, '')
   displayName.value = name
