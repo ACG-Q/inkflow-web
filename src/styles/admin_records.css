@@ -158,7 +158,6 @@ tr:hover {
 
 /* 模态框样式（桌面与移动通用） */
 .modal {
-    display: none;
     position: fixed;
     z-index: 1000;
     left: 0;

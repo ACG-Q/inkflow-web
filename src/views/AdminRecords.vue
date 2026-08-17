@@ -55,9 +55,9 @@
         </div>
         <div class="modal-body">
           <table v-if="fieldEntries.length" class="fields-table">
-            <tr v-for="[ctrlId, val] in fieldEntries" :key="ctrlId">
-              <td>{{ controlDisplayName(ctrlId) }}</td>
-              <td>{{ displayVal(val) }}</td>
+            <tr v-for="entry in fieldEntries" :key="entry[0]">
+              <td>{{ entry[1] }}</td>
+              <td>{{ entry[2] }}</td>
             </tr>
           </table>
           <p v-else>暂无填写内容</p>
@@ -93,8 +93,7 @@ const recordsError = ref(false)
 const recordsErrorMessage = ref('')
 const templateControlsCache = new Map<number, { id: string; label: string }[]>()
 const fieldsModalOpen = ref(false)
-const fieldEntries = ref<[string, any][]>([])
-const activeRecordTemplateId = ref<number | null>(null)
+const fieldEntries = ref<[string, string, string][]>([])
 const previewImageUrl = ref<string | null>(null)
 const { toastMessage, toastVisible, toastBg, showToast } = useToast()
 
@@ -111,9 +110,8 @@ async function fetchTemplateControls(templateId: number) {
   }
 }
 
-function controlDisplayName(ctrlId: string) {
-  const controls = templateControlsCache.get(activeRecordTemplateId.value ?? -1) || []
-  const ctrl = controls.find(c => c.id === ctrlId)
+function controlDisplayName(ctrlId: string, controlsList: { id: string; label: string }[]) {
+  const ctrl = controlsList.find(c => c.id === ctrlId)
   if (ctrl && ctrl.label && ctrl.label !== ctrl.id) return `${ctrl.label} (${ctrl.id})`
   return ctrlId
 }
@@ -125,9 +123,8 @@ function displayVal(val: any) {
 }
 
 async function showFields(record: SigningRecord) {
-  activeRecordTemplateId.value = record.template_id
-  await fetchTemplateControls(record.template_id)
-  fieldEntries.value = Object.entries(record.fields || {})
+  const controls = await fetchTemplateControls(record.template_id)
+  fieldEntries.value = Object.entries(record.fields || {}).map(([k, v]) => [k, controlDisplayName(k, controls), displayVal(v)])
   fieldsModalOpen.value = true
 }
 
@@ -152,11 +149,8 @@ async function remove(recordId: number) {
 
 function formatDate(iso: string) {
   if (!iso) return '—'
-  try {
-    return new Date(iso).toLocaleString('zh-CN')
-  } catch {
-    return iso
-  }
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString('zh-CN')
 }
 
 async function loadRecords() {
@@ -175,9 +169,3 @@ async function loadRecords() {
 
 onMounted(loadRecords)
 </script>
-
-<style scoped>
-.modal {
-  display: block;
-}
-</style>
