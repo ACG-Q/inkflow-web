@@ -40,6 +40,11 @@
         <div class="action-title">签署记录</div>
         <div class="action-desc">查看所有签署历史，下载签署图片</div>
       </router-link>
+      <router-link to="/admin/settings" class="action-card">
+        <div class="action-icon">✒️</div>
+        <div class="action-title">手写设置</div>
+        <div class="action-desc">调整签署图片的手写效果参数</div>
+      </router-link>
       <div class="action-card clickable" @click="triggerImport">
         <div class="action-icon">📥</div>
         <div class="action-title">导入模板</div>

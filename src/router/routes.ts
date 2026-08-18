@@ -33,4 +33,10 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@/views/AdminRecords.vue'),
     meta: { requiresAuth: true },
   },
+  {
+    path: '/admin/settings',
+    name: 'settings',
+    component: () => import('@/views/AdminSettings.vue'),
+    meta: { requiresAuth: true },
+  },
 ]
