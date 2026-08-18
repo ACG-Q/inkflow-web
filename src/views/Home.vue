@@ -69,22 +69,18 @@ async function fetchTemplates() {
 async function deleteTemplate(t: Template) {
   if (!confirm(`⚠️ 警告\n\n您确定要删除模板《${t.name}》吗？\n删除后所有配置及关联的签署链接都将失效。`)) return
   try {
-    const result = await api.deleteTemplate(t.id)
-    if (result.success) {
-      showToast('模板已永久删除')
-      const card = document.getElementById(`card-${t.id}`)
-      if (card) {
-        card.style.opacity = '0'
-        card.style.transform = 'scale(0.9)'
-        window.setTimeout(fetchTemplates, 300)
-      } else {
-        fetchTemplates()
-      }
+    await api.deleteTemplate(t.id)
+    showToast('模板已永久删除')
+    const card = document.getElementById(`card-${t.id}`)
+    if (card) {
+      card.style.opacity = '0'
+      card.style.transform = 'scale(0.9)'
+      window.setTimeout(fetchTemplates, 300)
     } else {
-      showToast('删除失败: ' + ((result as { error?: string }).error || '未知错误'), true)
+      fetchTemplates()
     }
-  } catch {
-    showToast('请求失败，请检查网络', true)
+  } catch (err) {
+    showToast((err as Error).message || '请求失败，请检查网络', true)
   }
 }
 

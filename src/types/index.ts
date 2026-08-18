@@ -69,3 +69,85 @@ export interface AdminStats {
   record_count: number
   fonts_count: number
 }
+
+export interface ApiResponse<T = unknown> {
+  code: number
+  message: string
+  data: T
+}
+
+export interface PageData<T> {
+  items: T[]
+  total: number
+  page: number
+  page_size: number
+}
+
+export interface GoControl {
+  id: string
+  label: string
+  type: ControlType
+  x: number
+  y: number
+  width: number
+  height: number
+  font_size: number
+  font_family: string
+  required: boolean
+  preview_text: string
+  check_size: number
+}
+
+export interface GoRule {
+  id: string
+  type: string
+  name?: string
+  target: string
+  config: Record<string, any>
+}
+
+export interface GoTemplateListItem {
+  id: number
+  name: string
+  created_at: string
+}
+
+export interface GoTemplate {
+  id: number
+  name: string
+  bg_image: string
+  width: number
+  height: number
+  created_at: string
+  controls: GoControl[]
+  rules: GoRule[]
+}
+
+export interface GoFont {
+  id: number
+  filename: string
+  display_name: string
+  original_filename: string
+  created_at: string
+}
+
+export interface GoRecord {
+  id: number
+  template_id: number
+  template_name: string
+  fields_data: string
+  image_url: string
+  ip: string
+  created_at: string
+}
+
+export interface GoStats {
+  template_count: number
+  record_count: number
+  font_count: number
+}
+
+export interface GoSignResult {
+  record_id: number
+  image_url: string
+}

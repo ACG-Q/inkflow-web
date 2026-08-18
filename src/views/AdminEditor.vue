@@ -1296,7 +1296,8 @@ async function uploadDocument(file: File): Promise<boolean> {
   try {
     const d = await api.uploadTemplateFile(currentTemplateId, file)
     if (d.bg_image_url) {
-      loadBackground(d.bg_image_url, d.width, d.height)
+      const [w, h] = await readImageDimensions(d.bg_image_url)
+      loadBackground(d.bg_image_url, w || 800, h || 1100)
       showToast('资源已挂载')
       return true
     } else {
@@ -1307,6 +1308,15 @@ async function uploadDocument(file: File): Promise<boolean> {
     showToast('上传请求失败: ' + (err as Error).message, true)
     return false
   }
+}
+
+function readImageDimensions(url: string): Promise<[number, number]> {
+  return new Promise(resolve => {
+    const img = new Image()
+    img.onload = () => resolve([img.naturalWidth, img.naturalHeight])
+    img.onerror = () => resolve([0, 0])
+    img.src = url
+  })
 }
 
 async function onUpload() {
@@ -1352,14 +1362,10 @@ async function exportTemplate() {
     return
   }
   try {
-    const res = await fetch(`/api/templates/${currentTemplateId}/export`)
-    if (!res.ok) throw new Error('导出失败')
-    const blob = await res.blob()
+    const { blob, filename } = await api.exportTemplate(currentTemplateId)
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
-    const contentDisposition = res.headers.get('Content-Disposition') || ''
-    const filenameMatch = contentDisposition.match(/filename=(.+)/)
-    a.download = filenameMatch ? filenameMatch[1] : `template_${currentTemplateId}.json`
+    a.download = filename
     a.href = url
     document.body.appendChild(a)
     a.click()

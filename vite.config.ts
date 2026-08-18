@@ -9,8 +9,8 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      '/api': 'http://localhost:5000',
-      '/static': 'http://localhost:5000',
+      '/api': 'http://localhost:8080',
+      '/static': 'http://localhost:8080',
     },
   },
   test: {
