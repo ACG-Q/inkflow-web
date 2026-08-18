@@ -48,7 +48,10 @@ type FabricObjectOptions = fabric.IObjectOptions & {
   fontFamilyId?: string
 }
 
+let toObjectPatched = false
 function patchToObject() {
+  if (toObjectPatched) return
+  toObjectPatched = true
   const original = fabric.Object.prototype.toObject
   fabric.Object.prototype.toObject = function (propertiesToInclude?: string[]): any {
     return original.call(this, [...TO_OBJECT_PROPERTIES].concat(propertiesToInclude || []))

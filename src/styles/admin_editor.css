@@ -177,7 +177,6 @@ input:focus, select:focus {
     border-left: 1px solid #e2e8f0;
     padding: 20px;
     overflow-y: auto;
-    display: none;
 }
 .prop-section {
     background: #f9fafb;

@@ -62,7 +62,6 @@ export function drawTextOnContext(ctx: CanvasRenderingContext2D, text: string, c
     const jitterY = (Math.random() - 0.5) * 2 + baseLineY
     const charRotation = (Math.random() - 0.5) * 3 * Math.PI / 180
     const inkOpacity = 0.85 + Math.random() * 0.15
-    const inkIntensity = 60 + Math.random() * 70
 
     ctx.save()
     ctx.translate(xOffset, jitterY)

@@ -173,7 +173,7 @@
       <form @submit.prevent="saveRule">
         <div class="form-group">
           <label>规则类型</label>
-          <select v-model="ruleForm.type" required>
+          <select v-model="ruleForm.type" required @change="onRuleTypeChange">
             <option value="required">📌 必填规则</option>
             <option value="default_value">🎯 默认值规则</option>
             <option value="validation">✅ 校验规则</option>
@@ -464,7 +464,7 @@ let selectedObj: EditorControlObject | null = null
 
 const builtinFonts = [{ id: 'Arial', name: '系统默认 (Arial)' }]
 const fontList = ref<{ id: string; display_name: string }[]>([])
-const templateName = ref('未命名协议')
+const templateName = ref('')
 const zoomPercent = ref('100%')
 const bgImageUrl = ref<string | null>(null)
 const enableSnapping = ref(true)
@@ -765,8 +765,6 @@ watch(propsState, () => {
     const displayName = opt ? opt.text : 'Arial'
     obj.set('fontFamily', displayName)
     obj.fontFamilyId = propsState.fontFamilyId
-    obj.previewText = propsState.previewText
-    obj.set('text', propsState.previewText)
   } else {
     const sz = parseInt(String(propsState.checkSize), 10)
     if (!isNaN(sz)) {
@@ -783,6 +781,18 @@ watch(propsState, () => {
   canvas.renderAll()
   refreshControlList()
 })
+
+watch(
+  () => propsState.previewText,
+  val => {
+    const obj = selectedObj
+    if (!obj || !canvas || obj.customType !== 'textbox') return
+    if (obj.previewText === val) return
+    obj.previewText = val
+    obj.set('text', val)
+    canvas.renderAll()
+  },
+)
 
 function deleteSelected() {
   if (!canvas) return
@@ -912,7 +922,7 @@ function resetRuleForm() {
   ruleForm.maxLength = ''
   ruleForm.pattern = ''
   ruleForm.mutexTargets = []
-  ruleForm.groups = []
+  ruleForm.groups = [[]]
   ruleForm.triggerSource = ''
   ruleForm.triggerCondition = 'checked'
   ruleForm.triggerValue = ''
@@ -1010,6 +1020,7 @@ function openRuleModal(ruleId: string | null = null) {
     resetRuleForm()
     ruleForm.type = 'required'
   }
+  prefillRuleTarget()
   ruleModalOpen.value = true
 }
 
@@ -1020,6 +1031,42 @@ function closeRuleModal() {
 
 function removeRuleGroup(idx: number) {
   ruleForm.groups.splice(idx, 1)
+}
+
+function prefillRuleTarget() {
+  const first = controlsList.value[0]
+  const firstText = textControls.value[0]
+  switch (ruleForm.type) {
+    case 'required':
+      if (!ruleForm.requiredTarget) ruleForm.requiredTarget = first?.id || ''
+      break
+    case 'default_value':
+      if (!ruleForm.defaultTarget) ruleForm.defaultTarget = first?.id || ''
+      break
+    case 'validation':
+      if (!ruleForm.validationTarget) ruleForm.validationTarget = firstText?.id || ''
+      break
+    case 'trigger':
+      if (!ruleForm.triggerSource) ruleForm.triggerSource = first?.id || ''
+      if (!ruleForm.triggerTarget) ruleForm.triggerTarget = first?.id || ''
+      break
+    case 'value_sync':
+      if (!ruleForm.syncSource) ruleForm.syncSource = first?.id || ''
+      if (!ruleForm.syncTarget) ruleForm.syncTarget = first?.id || ''
+      break
+    case 'arithmetic':
+      if (!ruleForm.arithSource) ruleForm.arithSource = first?.id || ''
+      if (!ruleForm.arithTarget) ruleForm.arithTarget = first?.id || ''
+      break
+    case 'auto_fill':
+      if (!ruleForm.fillTarget) ruleForm.fillTarget = first?.id || ''
+      break
+  }
+}
+
+function onRuleTypeChange() {
+  resetRuleForm()
+  prefillRuleTarget()
 }
 
 function saveRule() {
@@ -1299,12 +1346,29 @@ async function saveTemplate() {
   }
 }
 
-function exportTemplate() {
+async function exportTemplate() {
   if (!currentTemplateId) {
     showToast('请先保存模板再导出', true)
     return
   }
-  window.open(api.exportTemplateUrl(currentTemplateId), '_blank')
+  try {
+    const res = await fetch(`/api/templates/${currentTemplateId}/export`)
+    if (!res.ok) throw new Error('导出失败')
+    const blob = await res.blob()
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    const contentDisposition = res.headers.get('Content-Disposition') || ''
+    const filenameMatch = contentDisposition.match(/filename=(.+)/)
+    a.download = filenameMatch ? filenameMatch[1] : `template_${currentTemplateId}.json`
+    a.href = url
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+    showToast('导出成功')
+  } catch (err) {
+    showToast('导出失败: ' + (err as Error).message, true)
+  }
 }
 
 async function init() {

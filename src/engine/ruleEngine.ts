@@ -24,12 +24,11 @@ export interface RuleEngineContext {
   setDisabled(ctrlId: string, disabled: boolean): void
 }
 
-export function mergeRulesToControls(controls: ControlView[], rulesList: Rule[], defaultValuesMap: Map<string, any> = new Map()): void {
+export function mergeRulesToControls(controls: ControlView[], rulesList: Rule[]): void {
   controls.forEach(ctrl => {
     ctrl.required = false
     ctrl.validation = undefined
   })
-  defaultValuesMap.clear()
 
   rulesList.forEach(rule => {
     if (rule.type === 'required') {
@@ -44,11 +43,6 @@ export function mergeRulesToControls(controls: ControlView[], rulesList: Rule[],
           maxLength: rule.config.maxLength,
           pattern: rule.config.pattern
         }
-      }
-    } else if (rule.type === 'default_value') {
-      const target = controls.find(c => c.id === rule.target)
-      if (target) {
-        defaultValuesMap.set(rule.target, rule.config.default_value)
       }
     }
   })
@@ -206,7 +200,6 @@ function applyTriggerRule(ctx: RuleEngineContext, rule: Rule, changedId: string)
   }
 
   const targetInput = ctx.getControlInput(rule.target)
-  const targetGroupDisplay = ctx.getGroupDisplay(rule.target)
   if (!targetInput) return
 
   if (conditionMet) {
@@ -245,17 +238,17 @@ function applyTriggerRule(ctx: RuleEngineContext, rule: Rule, changedId: string)
 function applyValueSyncRule(ctx: RuleEngineContext, rule: Rule, changedId: string): void {
   if (rule.config.direction === 'one_way' && rule.config.source !== changedId) return
   if (rule.config.direction === 'two_way') {
-    if (rule.config.source !== changedId && rule.config.target !== changedId) return
+    if (rule.config.source !== changedId && rule.target !== changedId) return
   }
   const sourceValue = ctx.getValue(rule.config.source)
   if (sourceValue === undefined || sourceValue === null || sourceValue === '') return
   let newValue = sourceValue
   if (rule.config.transform) newValue = applyTransform(sourceValue, rule.config.transform)
   if (rule.config.direction === 'one_way') {
-    ctx.setValue(rule.config.target, newValue)
+    ctx.setValue(rule.target, newValue)
   } else if (rule.config.direction === 'two_way') {
-    if (changedId === rule.config.source) ctx.setValue(rule.config.target, newValue)
-    else if (changedId === rule.config.target) ctx.setValue(rule.config.source, sourceValue)
+    if (changedId === rule.config.source) ctx.setValue(rule.target, newValue)
+    else if (changedId === rule.target) ctx.setValue(rule.config.source, sourceValue)
   }
 }
 
@@ -263,12 +256,14 @@ function applyArithmeticRule(ctx: RuleEngineContext, rule: Rule, changedId: stri
   if (rule.config.source !== changedId) return
   const sourceValue = parseFloat(ctx.getValue(rule.config.source))
   if (isNaN(sourceValue)) return
+  const operand = Number(rule.config.operand)
+  if (isNaN(operand)) return
   let result: number
   switch (rule.config.operation) {
-    case 'add': result = sourceValue + rule.config.operand; break
-    case 'sub': result = sourceValue - rule.config.operand; break
-    case 'mul': result = sourceValue * rule.config.operand; break
-    case 'div': result = sourceValue / rule.config.operand; break
+    case 'add': result = sourceValue + operand; break
+    case 'sub': result = sourceValue - operand; break
+    case 'mul': result = sourceValue * operand; break
+    case 'div': result = sourceValue / operand; break
     default: return
   }
   ctx.setValue(rule.target, result)

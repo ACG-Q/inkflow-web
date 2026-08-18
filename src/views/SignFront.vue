@@ -5,7 +5,7 @@
     <h2>{{ templateName }}</h2>
     <div class="top-bar-actions">
       <button class="cancel-btn" @click="router.push('/')">取消</button>
-      <button class="btn-generate" :disabled="generating" @click="generateAndDownload">✨ 生成并下载最终件</button>
+      <button class="btn-generate" :disabled="generating || !templateReady" @click="generateAndDownload">✨ 生成并下载最终件</button>
     </div>
   </div>
 
@@ -60,10 +60,8 @@ import {
   type Rule as EngineRule,
 } from '@/engine/ruleEngine'
 import {
-  drawPaperTexture,
-  drawTextOnContext,
-  drawCheckOnContext,
   generateTextLayerDataURL,
+  renderPreview as renderPreviewLayer,
   type RenderControl,
 } from '@/engine/canvasRenderer'
 import { useToast } from '@/composables/useToast'
@@ -77,10 +75,11 @@ const templateId = String(route.query.template_id || '')
 const templateName = ref('📄 载入协议中...')
 const templateTitle = ref('')
 
-// 本地扩展类型：RenderControl + label/required（供模板/引擎使用）
+// 本地扩展类型：RenderControl + label/required/validation（供模板/引擎使用）
 interface FormControl extends RenderControl {
   label: string
   required?: boolean
+  validation?: ControlView['validation']
 }
 
 const controls = ref<FormControl[]>([])
@@ -91,14 +90,17 @@ const hidden = ref<Set<string>>(new Set())
 const disabled = ref<Set<string>>(new Set())
 const previewCanvas = ref<HTMLCanvasElement | null>(null)
 const generating = ref(false)
-const updating = ref(false)
+const templateReady = ref(false)
 const bgImg = new Image()
+const loadedFontStyleIds: string[] = []
 const { toastMessage, toastVisible, toastBg, showToast } = useToast()
 
 // RuleEngineContext 实现（桥接 Vue 状态）
 const ctx: RuleEngineContext = {
   getValue: (id) => values[id],
   setValue: (id, v, skipEvent = false) => {
+    const c = controls.value.find(x => x.id === id)
+    if (c && c.type === 'checkbox') v = v === true || v === 'true'
     values[id] = v === undefined || v === null ? '' : v
   },
   getControl: (id) => controls.value.find(c => c.id === id),
@@ -130,6 +132,7 @@ async function loadFontsForPreview() {
           }
         `
         document.head.appendChild(style)
+        loadedFontStyleIds.push(styleId)
       }
       await document.fonts.load(`1em '${f.display_name}'`)
     }
@@ -195,7 +198,7 @@ async function init() {
     })) as FormControl[]
 
     // mergeRulesToControls 会就地修改 controls（增加 required/validation）
-    mergeRulesToControls(controls.value as ControlView[], rules.value)
+    mergeRulesToControls(controls.value, rules.value)
 
     bgImg.crossOrigin = 'anonymous'
     bgImg.src = tmpl.bg_image_url
@@ -212,9 +215,14 @@ async function init() {
 }
 
 function onBgLoaded() {
+  if (!previewCanvas.value) return
   buildForm()
   applyInitialDefaults(ctx, rules.value)
-  controls.value.forEach(c => applyAllRules(ctx, rules.value, c.id))
+  controls.value.forEach(c => {
+    applyAllRules(ctx, rules.value, c.id)
+    errors[c.id] = validateField(c, values[c.id]).join('；')
+  })
+  templateReady.value = true
   renderPreview()
 }
 
@@ -226,34 +234,29 @@ function buildForm() {
 }
 
 function onInput(ctrl: FormControl) {
-  if (updating.value) return
   const input = document.getElementById(`input_${ctrl.id}`) as HTMLInputElement | null
   if (!input) return
   const value = ctrl.type === 'checkbox' ? input.checked : input.value
   values[ctrl.id] = value
-  const errs = validateField(ctrl as ControlView, value)
+  const errs = validateField(ctrl, value)
   errors[ctrl.id] = errs.join('；')
   applyAllRules(ctx, rules.value, ctrl.id)
   renderPreview()
 }
 
 function renderPreview() {
-  const canvas = previewCanvas.value!
-  const ctx2d = canvas.getContext('2d')!
-  ctx2d.clearRect(0, 0, canvas.width, canvas.height)
-  if (bgImg.complete && bgImg.naturalWidth > 0) {
-    ctx2d.drawImage(bgImg, 0, 0, canvas.width, canvas.height)
-  }
-  drawPaperTexture(ctx2d, canvas.width, canvas.height)
-  controls.value.forEach(ctrl => {
-    const groupDisplay = ctx.getGroupDisplay(ctrl.id)
-    if (groupDisplay === 'none') return
-    const value = values[ctrl.id]
-    if (ctrl.type === 'textbox' && value && String(value).trim() !== '') {
-      drawTextOnContext(ctx2d, String(value).trim(), ctrl)
-    } else if (ctrl.type === 'checkbox' && value === true) {
-      drawCheckOnContext(ctx2d, ctrl)
-    }
+  const canvas = previewCanvas.value
+  if (!canvas) return
+  const ctx2d = canvas.getContext('2d')
+  if (!ctx2d) return
+  renderPreviewLayer({
+    ctx: ctx2d,
+    width: canvas.width,
+    height: canvas.height,
+    bgImg,
+    controls: controls.value,
+    getValue: (id: string) => values[id],
+    isVisible: (id: string) => ctx.getGroupDisplay(id) !== 'none',
   })
 }
 
@@ -270,12 +273,15 @@ async function generateAndDownload() {
       fields[ctrl.id] = value
       const isVisible = ctx.getGroupDisplay(ctrl.id) !== 'none'
       if (isVisible && ctrl.required) {
-        if ((ctrl.type === 'checkbox' && !value) || (ctrl.type === 'textbox' && (!value || String(value).trim() === ''))) {
-          missingRequired = true
-        }
+        const isEmpty =
+          value === undefined ||
+          value === null ||
+          value === '' ||
+          (ctrl.type === 'checkbox' && value !== true)
+        if (isEmpty) missingRequired = true
       }
       if (ctrl.type === 'textbox' && value && String(value).trim() !== '') {
-        const errs = validateField(ctrl as ControlView, value)
+        const errs = validateField(ctrl, value)
         if (errs.length) validationErrors.push(...errs)
       }
     }
@@ -321,9 +327,11 @@ async function generateAndDownload() {
 
 onMounted(init)
 onBeforeUnmount(() => {
-  controls.value.forEach(c => {
-    const style = document.getElementById(`font-${c.id}`)
-    style?.remove()
+  bgImg.onload = null
+  bgImg.onerror = null
+  bgImg.src = ''
+  loadedFontStyleIds.forEach(id => {
+    document.getElementById(id)?.remove()
   })
 })
 </script>
