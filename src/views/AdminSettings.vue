@@ -80,7 +80,7 @@
       </div>
     </form>
 
-    <div v-if="toastVisible" class="toast" :style="{ background: toastBg }">{{ toastMessage }}</div>
+    <Toast />
   </div>
 </template>
 
@@ -88,6 +88,8 @@
 import { onMounted, reactive, ref } from 'vue'
 import { api } from '@/api'
 import type { FontItem } from '@/types'
+import Toast from '@/components/Toast.vue'
+import { useToast } from '@/composables/useToast'
 import '../styles/admin_settings.css'
 
 interface HandwritingForm {
@@ -133,16 +135,7 @@ const form = reactive<HandwritingForm>({
 const fonts = ref<FontItem[]>([])
 const loading = ref(true)
 const saving = ref(false)
-const toastVisible = ref(false)
-const toastMessage = ref('')
-const toastBg = ref('#2d6a4f')
-
-function showToast(msg: string, isError = false) {
-  toastMessage.value = msg
-  toastBg.value = isError ? '#c0392b' : '#2d6a4f'
-  toastVisible.value = true
-  window.setTimeout(() => (toastVisible.value = false), 2500)
-}
+const { showToast } = useToast()
 
 function fillForm(data: Record<string, any>) {
   form.font_family = data.font_family ?? form.font_family
@@ -175,7 +168,7 @@ async function load() {
     fonts.value = fontList
   } catch (err) {
     console.error(err)
-    showToast('加载失败: ' + (err as Error).message, true)
+    showToast('加载失败: ' + (err as Error).message, 'error')
   } finally {
     loading.value = false
   }
@@ -185,9 +178,9 @@ async function save() {
   saving.value = true
   try {
     await api.updateHandwritingSettings({ ...form })
-    showToast('设置已保存')
+    showToast('设置已保存', 'success')
   } catch (err) {
-    showToast('保存失败: ' + (err as Error).message, true)
+    showToast('保存失败: ' + (err as Error).message, 'error')
   } finally {
     saving.value = false
   }

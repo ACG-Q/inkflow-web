@@ -1,5 +1,5 @@
 <template>
-  <div id="toast" v-show="toastVisible" :style="{ background: toastBg }">{{ toastMessage }}</div>
+  <Toast />
 
   <!-- 顶部栏 -->
   <div class="top-bar">
@@ -459,6 +459,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { fabric } from 'fabric'
 import { api } from '@/api'
 import Icon from '@/components/Icon.vue'
+import Toast from '@/components/Toast.vue'
 import { useToast } from '@/composables/useToast'
 import type { Rule as TemplateRule, Template } from '@/types'
 import {
@@ -511,8 +512,7 @@ let currentZoom = 1.0
 let isPanning = false
 let panStartX = 0
 let panStartY = 0
-let panScrollLeft = 0
-let panScrollTop = 0
+let lastVpt: number[] = [1, 0, 0, 1, 0, 0]
 
 const rules = ref<RuleItem[]>([])
 const editingRuleId = ref<string | null>(null)
@@ -585,7 +585,7 @@ const ruleForm = reactive({
   fillFormat: 'YYYY-MM-DD',
 })
 
-const { toastMessage, toastVisible, toastBg, showToast } = useToast()
+const { showToast } = useToast()
 
 const allFontOptions = computed(() => [
   ...fontList.value.map(f => ({ value: f.id, text: f.display_name })),
@@ -689,25 +689,33 @@ function onCanvasMouseDown(e: fabric.IEvent) {
   const evt = e.e as MouseEvent
   if (activeTool.value === 'pan' || evt.altKey || evt.button === 1 || isSpacePressed.value) {
     isPanning = true
-    scrollContainer.value?.classList.add('hand-tool-active')
-    if (canvas) canvas.selection = false
+    if (canvas) {
+      canvas.defaultCursor = 'grabbing'
+      canvas.selection = false
+    }
     panStartX = evt.clientX
     panStartY = evt.clientY
-    panScrollLeft = scrollContainer.value?.scrollLeft || 0
-    panScrollTop = scrollContainer.value?.scrollTop || 0
+    lastVpt = canvas?.viewportTransform?.slice() || [1, 0, 0, 1, 0, 0]
   }
 }
 
 function onWindowMouseMove(evt: MouseEvent) {
-  if (!isPanning || !scrollContainer.value) return
-  scrollContainer.value.scrollLeft = panScrollLeft - (evt.clientX - panStartX)
-  scrollContainer.value.scrollTop = panScrollTop - (evt.clientY - panStartY)
+  if (!isPanning || !canvas) return
+  const dx = evt.clientX - panStartX
+  const dy = evt.clientY - panStartY
+  canvas.viewportTransform = [
+    lastVpt[0], lastVpt[1], lastVpt[2], lastVpt[3],
+    lastVpt[4] + dx, lastVpt[5] + dy
+  ]
+  canvas.requestRenderAll()
 }
 
 function onWindowMouseUp() {
   isPanning = false
-  scrollContainer.value?.classList.remove('hand-tool-active')
-  if (canvas) canvas.selection = activeTool.value === 'edit'
+  if (canvas) {
+    canvas.defaultCursor = activeTool.value === 'pan' ? 'grab' : 'default'
+    canvas.selection = activeTool.value === 'edit'
+  }
 }
 
 function onDblClick(e: fabric.IEvent) {
@@ -866,7 +874,7 @@ function deleteSelected() {
 
 function addControl(type: 'textbox' | 'checkbox') {
   if (!bgImageUrl.value) {
-    showToast('请先上传底图文件', true)
+    showToast('请先上传底图文件', 'error')
     return
   }
   if (!canvas) return
@@ -1263,14 +1271,14 @@ function saveRule() {
   }
   refreshRulesAndApply()
   closeRuleModal()
-  showToast('规则已保存并应用')
+  showToast('规则已保存并应用', 'success')
 }
 
 function deleteRule(ruleId: string) {
   if (!confirm('确定删除此规则吗？')) return
   rules.value = rules.value.filter(r => r.id !== ruleId)
   refreshRulesAndApply()
-  showToast('规则已删除')
+  showToast('规则已删除', 'success')
 }
 
 function refreshRulesAndApply() {
@@ -1349,7 +1357,7 @@ async function uploadDocument(file: File): Promise<boolean> {
       router.replace({ query: { id: String(created.id) } })
       templateName.value = '未命名模板'
     } catch (err) {
-      showToast('创建模板失败，无法上传: ' + (err as Error).message, true)
+      showToast('创建模板失败，无法上传: ' + (err as Error).message, 'error')
       return false
     }
   }
@@ -1362,11 +1370,11 @@ async function uploadDocument(file: File): Promise<boolean> {
       showToast('资源已挂载')
       return true
     } else {
-      showToast('上传失败：未知错误', true)
+      showToast('上传失败：未知错误', 'error')
       return false
     }
   } catch (err) {
-    showToast('上传请求失败: ' + (err as Error).message, true)
+    showToast('上传请求失败: ' + (err as Error).message, 'error')
     return false
   }
 }
@@ -1389,7 +1397,7 @@ async function onUpload() {
 async function saveTemplate() {
   const name = templateName.value
   if (!name || !bgImageUrl.value) {
-    showToast('请填写协议名称并上传底图', true)
+    showToast('请填写协议名称并上传底图', 'error')
     return
   }
   if (!canvas) return
@@ -1410,16 +1418,16 @@ async function saveTemplate() {
       await api.updateTemplate(created.id, payload)
       router.replace({ query: { id: String(created.id) } })
     }
-    showToast('配置已持久化')
+    showToast('配置已持久化', 'success')
     setTimeout(() => router.push('/'), 800)
   } catch (err) {
-    showToast('保存失败: ' + (err as Error).message, true)
+    showToast('保存失败: ' + (err as Error).message, 'error')
   }
 }
 
 async function exportTemplate() {
   if (!currentTemplateId) {
-    showToast('请先保存模板再导出', true)
+    showToast('请先保存模板再导出', 'error')
     return
   }
   try {
@@ -1432,9 +1440,9 @@ async function exportTemplate() {
     a.click()
     document.body.removeChild(a)
     URL.revokeObjectURL(url)
-    showToast('导出成功')
+    showToast('导出成功', 'success')
   } catch (err) {
-    showToast('导出失败: ' + (err as Error).message, true)
+    showToast('导出失败: ' + (err as Error).message, 'error')
   }
 }
 

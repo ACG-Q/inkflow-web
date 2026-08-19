@@ -1,5 +1,5 @@
 <template>
-  <div id="toast" v-show="toastVisible" :style="{ background: toastBg }">{{ toastMessage }}</div>
+  <Toast />
 
   <div class="top-bar">
     <h2>{{ templateName }}</h2>
@@ -66,6 +66,7 @@ import {
 } from '@/engine/canvasRenderer'
 import { useToast } from '@/composables/useToast'
 import type { Template, Control as TemplateControl, Rule as TemplateRule } from '@/types'
+import Toast from '@/components/Toast.vue'
 import '../styles/sign_front.css'
 
 const route = useRoute()
@@ -93,7 +94,7 @@ const generating = ref(false)
 const templateReady = ref(false)
 const bgImg = new Image()
 const loadedFontStyleIds: string[] = []
-const { toastMessage, toastVisible, toastBg, showToast } = useToast()
+const { showToast } = useToast()
 
 // RuleEngineContext 实现（桥接 Vue 状态）
 const ctx: RuleEngineContext = {
@@ -143,7 +144,7 @@ async function loadFontsForPreview() {
 
 async function init() {
   if (!templateId) {
-    showToast('错误：未检测到模板ID，请返回重试', true)
+    showToast('错误：未检测到模板ID，请返回重试', 'error')
     router.push('/')
     return
   }
@@ -209,7 +210,7 @@ async function init() {
       onBgLoaded()
     }
   } catch (err) {
-    showToast('模板加载失败，请检查后端连接: ' + (err as Error).message, true)
+    showToast('模板加载失败，请检查后端连接: ' + (err as Error).message, 'error')
     router.push('/')
   }
 }
@@ -287,11 +288,11 @@ async function generateAndDownload() {
     }
 
     if (missingRequired) {
-      showToast('请填写所有必填项后再提交！', true)
+      showToast('请填写所有必填项后再提交！', 'error')
       return
     }
     if (validationErrors.length > 0) {
-      showToast('存在格式错误：\n' + validationErrors.join('\n'), true)
+      showToast('存在格式错误：\n' + validationErrors.join('\n'), 'error')
       return
     }
 
@@ -305,7 +306,7 @@ async function generateAndDownload() {
         isVisible: (id) => ctx.getGroupDisplay(id) !== 'none',
       })
     } catch (err) {
-      showToast('生成文本图层失败: ' + (err as Error).message, true)
+      showToast('生成文本图层失败: ' + (err as Error).message, 'error')
       return
     }
 
@@ -317,9 +318,9 @@ async function generateAndDownload() {
     link.href = res.image_url
     link.download = `Signed_${templateTitle.value || 'protocol'}_${Date.now()}.png`
     link.click()
-    showToast('签署图片已生成并下载')
+    showToast('签署图片已生成并下载', 'success')
   } catch (err) {
-    showToast((err as Error).message, true)
+    showToast((err as Error).message, 'error')
   } finally {
     generating.value = false
   }

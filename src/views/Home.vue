@@ -1,5 +1,5 @@
 <template>
-  <div id="toast" v-show="toastVisible" :style="{ background: toastBg }">{{ toastMessage }}</div>
+  <Toast />
 
   <div class="container">
     <div class="header">
@@ -41,13 +41,14 @@
 import { onMounted, ref } from 'vue'
 import { api } from '@/api'
 import type { Template } from '@/types'
+import Toast from '@/components/Toast.vue'
 import { useToast } from '@/composables/useToast'
 import '../styles/index.css'
 
 const templates = ref<Template[]>([])
 const loading = ref(true)
 const loadError = ref(false)
-const { toastMessage, toastVisible, toastBg, showToast } = useToast()
+const { showToast } = useToast()
 
 function formatDate(iso?: string) {
   return new Date(iso || Date.now()).toLocaleDateString('zh-CN')
@@ -70,7 +71,7 @@ async function deleteTemplate(t: Template) {
   if (!confirm(`⚠️ 警告\n\n您确定要删除模板《${t.name}》吗？\n删除后所有配置及关联的签署链接都将失效。`)) return
   try {
     await api.deleteTemplate(t.id)
-    showToast('模板已永久删除')
+    showToast('模板已永久删除', 'success')
     const card = document.getElementById(`card-${t.id}`)
     if (card) {
       card.style.opacity = '0'
@@ -80,7 +81,7 @@ async function deleteTemplate(t: Template) {
       fetchTemplates()
     }
   } catch (err) {
-    showToast((err as Error).message || '请求失败，请检查网络', true)
+    showToast((err as Error).message || '请求失败，请检查网络', 'error')
   }
 }
 

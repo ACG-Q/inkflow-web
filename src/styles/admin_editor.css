@@ -405,17 +405,14 @@ button:disabled {
     background-size: 24px 24px;
 }
 .canvas-wrapper {
-    background: #fff;
-    border-radius: 6px;
-    box-shadow: var(--shadow-md);
-    line-height: 0;
-    margin: 48px;
-    width: fit-content;
-    height: fit-content;
-    border: 1px solid var(--color-border);
-}
-.hand-tool-active {
-    cursor: grab;
+  background: #fff;
+  border-radius: 6px;
+  box-shadow: var(--shadow-md);
+  line-height: 0;
+  margin: 48px;
+  width: fit-content;
+  height: fit-content;
+  border: 1px solid var(--color-border);
 }
 
 /* ==================== 浮动工具条 ==================== */

@@ -1,6 +1,6 @@
 <template>
   <div>
-    <div id="toast" class="toast-message" v-show="toastVisible" :style="{ background: toastBg }">{{ toastMessage }}</div>
+    <Toast />
 
     <div class="records-container">
       <div class="page-header">
@@ -84,6 +84,7 @@
 import { onMounted, ref } from 'vue'
 import { api } from '@/api'
 import type { SigningRecord } from '@/types'
+import Toast from '@/components/Toast.vue'
 import { useToast } from '@/composables/useToast'
 import '../styles/admin_records.css'
 
@@ -95,7 +96,7 @@ const templateControlsCache = new Map<number, { id: string; label: string }[]>()
 const fieldsModalOpen = ref(false)
 const fieldEntries = ref<[string, string, string][]>([])
 const previewImageUrl = ref<string | null>(null)
-const { toastMessage, toastVisible, toastBg, showToast } = useToast()
+const { showToast } = useToast()
 
 async function fetchTemplateControls(templateId: number) {
   if (templateControlsCache.has(templateId)) return templateControlsCache.get(templateId)!
@@ -140,10 +141,10 @@ async function remove(recordId: number) {
   if (!confirm('确定要删除这条签署记录吗？删除后无法恢复。')) return
   try {
     await api.deleteRecord(recordId)
-    showToast('删除成功')
+    showToast('删除成功', 'success')
     loadRecords()
   } catch (err) {
-    showToast('删除失败：' + (err as Error).message, true)
+    showToast('删除失败：' + (err as Error).message, 'error')
   }
 }
 
@@ -161,7 +162,7 @@ async function loadRecords() {
   } catch (err) {
     recordsError.value = true
     recordsErrorMessage.value = (err as Error).message
-    showToast('加载记录失败：' + (err as Error).message, true)
+    showToast('加载记录失败：' + (err as Error).message, 'error')
   } finally {
     recordsLoading.value = false
   }
