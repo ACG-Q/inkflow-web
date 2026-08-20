@@ -11,32 +11,19 @@ export const routes: RouteRecordRaw[] = [
   },
   {
     path: '/admin',
-    name: 'dashboard',
-    component: () => import('@/views/AdminDashboard.vue'),
+    component: () => import('@/components/AdminLayout.vue'),
     meta: { requiresAuth: true },
+    children: [
+      { path: '', name: 'dashboard', component: () => import('@/views/AdminDashboard.vue') },
+      { path: 'fonts', name: 'fonts', component: () => import('@/views/AdminFonts.vue') },
+      { path: 'records', name: 'records', component: () => import('@/views/AdminRecords.vue') },
+      { path: 'settings', name: 'settings', component: () => import('@/views/AdminSettings.vue') },
+    ],
   },
   {
     path: '/admin/editor',
     name: 'editor',
     component: () => import('@/views/AdminEditor.vue'),
-    meta: { requiresAuth: true },
-  },
-  {
-    path: '/admin/fonts',
-    name: 'fonts',
-    component: () => import('@/views/AdminFonts.vue'),
-    meta: { requiresAuth: true },
-  },
-  {
-    path: '/admin/records',
-    name: 'records',
-    component: () => import('@/views/AdminRecords.vue'),
-    meta: { requiresAuth: true },
-  },
-  {
-    path: '/admin/settings',
-    name: 'settings',
-    component: () => import('@/views/AdminSettings.vue'),
     meta: { requiresAuth: true },
   },
 ]

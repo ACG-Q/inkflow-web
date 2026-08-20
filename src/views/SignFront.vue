@@ -1,48 +1,60 @@
 <template>
-  <Toast />
-
-  <div class="top-bar">
-    <h2>{{ templateName }}</h2>
-    <div class="top-bar-actions">
-      <button class="cancel-btn" @click="router.push('/')">取消</button>
-      <button class="btn-generate" :disabled="generating || !templateReady" @click="generateAndDownload">✨ 生成并下载最终件</button>
-    </div>
-  </div>
-
-  <div class="main-layout">
-    <div class="form-side">
-      <template v-for="ctrl in controls" :key="ctrl.id">
-        <div class="form-group" :id="`group_${ctrl.id}`" :style="{ display: getGroupDisplay(ctrl.id) }"
-             :class="{ disabled: isDisabled(ctrl.id) }">
-          <template v-if="ctrl.type === 'textbox'">
-            <label>{{ ctrl.label }}<span v-if="ctrl.required" style="color:var(--color-danger); margin-left:4px;">*</span></label>
-            <input type="text" :id="`input_${ctrl.id}`" placeholder="请输入内容" autocomplete="off"
-                   :disabled="isDisabled(ctrl.id)"
-                   :value="values[ctrl.id] ?? ''"
-                   @input="onInput(ctrl)" />
-            <div class="field-error" v-if="errors[ctrl.id]">{{ errors[ctrl.id] }}</div>
-          </template>
-          <template v-else>
-            <label class="checkbox-label">
-              <input type="checkbox" :id="`input_${ctrl.id}`" :disabled="isDisabled(ctrl.id)"
-                     :checked="!!values[ctrl.id]" @change="onInput(ctrl)" />
-              <span>{{ ctrl.label }}<span v-if="ctrl.required" style="color:var(--color-danger); margin-left:4px;">*</span></span>
-            </label>
-            <div class="field-error" v-if="errors[ctrl.id]">{{ errors[ctrl.id] }}</div>
-          </template>
-        </div>
-      </template>
-    </div>
-    <div class="preview-side">
-      <div class="canvas-container">
-        <canvas ref="previewCanvas"></canvas>
+  <div class="sign-root flex h-screen flex-col overflow-hidden">
+    <div class="z-20 flex flex-wrap items-center justify-between gap-4 border-b border-border bg-white/95 px-6 py-3.5 shadow-sm backdrop-blur md:px-8">
+      <h2 class="flex items-center gap-2 text-xl font-semibold text-foreground">{{ templateName }}</h2>
+      <div class="flex gap-3">
+        <Button variant="ghost" class="rounded-full" @click="router.push('/')"><Icon name="arrow-left" :size="14" /> 取消</Button>
+        <Button variant="outline" :disabled="generating || !templateReady"
+                class="rounded-full border-primary text-primary hover:!bg-primary/10 hover:!text-primary"
+                @click="generateAndDownload">
+          <Icon name="download" :size="14" /> 生成并下载最终件
+        </Button>
       </div>
     </div>
-  </div>
 
-  <div class="loading-overlay" v-show="generating">
-    <div class="spinner"></div>
-    <div>正在生成签署文件，请稍候...</div>
+    <div class="flex flex-1 flex-col overflow-hidden md:flex-col lg:flex-row">
+      <div class="w-full overflow-y-auto border-b border-border bg-white p-6 md:max-h-45% md:border-b lg:max-h-none lg:w-100 lg:border-r lg:border-b-0 dark:bg-zinc-950">
+        <div class="mb-4 rounded-md border-l-4 border-primary bg-primary/10 px-4 py-3 text-center text-xs text-primary md:hidden">
+          当前为表单填写模式（预览已隐藏），填写完成后仍可正常生成图片
+        </div>
+        <template v-for="ctrl in controls" :key="ctrl.id">
+          <div class="mb-6 pb-3" :id="`group_${ctrl.id}`" :style="{ display: getGroupDisplay(ctrl.id) }"
+               :class="{ 'opacity-60': isDisabled(ctrl.id) }">
+            <template v-if="ctrl.type === 'textbox'">
+              <Label :for="`input_${ctrl.id}`" class="mb-2 block text-sm font-semibold text-muted-foreground">
+                {{ ctrl.label }}<span v-if="ctrl.required" class="ml-1 text-destructive">*</span>
+              </Label>
+              <Input :id="`input_${ctrl.id}`" type="text" placeholder="请输入内容" autocomplete="off"
+                     :disabled="isDisabled(ctrl.id)"
+                     :value="values[ctrl.id] ?? ''"
+                     @input="onInput(ctrl, ($event.target as HTMLInputElement).value)" />
+              <p v-if="errors[ctrl.id]" class="mt-1 text-xs text-destructive">{{ errors[ctrl.id] }}</p>
+            </template>
+            <template v-else>
+              <div class="flex items-center gap-2.5 py-1">
+                <Checkbox :id="`input_${ctrl.id}`" :checked="!!values[ctrl.id]" :disabled="isDisabled(ctrl.id)"
+                          @update:checked="onCheck(ctrl, $event)" />
+                <Label :for="`input_${ctrl.id}`" class="cursor-pointer font-medium">
+                  {{ ctrl.label }}<span v-if="ctrl.required" class="ml-1 text-destructive">*</span>
+                </Label>
+              </div>
+              <p v-if="errors[ctrl.id]" class="mt-1 text-xs text-destructive">{{ errors[ctrl.id] }}</p>
+            </template>
+          </div>
+        </template>
+      </div>
+
+      <div class="hidden flex-1 items-start justify-center overflow-auto bg-[#3a3d45] bg-[radial-gradient(circle_at_10%_20%,rgba(255,255,255,0.05)_1px,transparent_1px)] bg-[length:20px_20px] p-6 md:flex md:min-h-55% lg:min-h-0 lg:p-8">
+        <div class="mt-8 inline-block overflow-visible rounded-xl bg-[#fefcf0] leading-none shadow-[0_20px_35px_-12px_rgba(0,0,0,0.4)]">
+          <canvas ref="previewCanvas" class="block rounded-xl"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div v-show="generating" class="fixed inset-0 z-1000 flex flex-col items-center justify-center gap-4 bg-black/80 text-white backdrop-blur">
+      <div class="h-11 w-11 animate-spin rounded-full border-[3px] border-white/20 border-t-primary"></div>
+      <div>正在生成签署文件，请稍候...</div>
+    </div>
   </div>
 </template>
 
@@ -66,14 +78,17 @@ import {
 } from '@/engine/canvasRenderer'
 import { useToast } from '@/composables/useToast'
 import type { Template, Control as TemplateControl, Rule as TemplateRule } from '@/types'
-import Toast from '@/components/Toast.vue'
-import '../styles/sign_front.css'
+import Icon from '@/components/Icon.vue'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Checkbox } from '@/components/ui/checkbox'
 
 const route = useRoute()
 const router = useRouter()
 const templateId = String(route.query.template_id || '')
 
-const templateName = ref('📄 载入协议中...')
+const templateName = ref('载入协议中...')
 const templateTitle = ref('')
 
 // 本地扩展类型：RenderControl + label/required/validation（供模板/引擎使用）
@@ -234,12 +249,17 @@ function buildForm() {
   })
 }
 
-function onInput(ctrl: FormControl) {
-  const input = document.getElementById(`input_${ctrl.id}`) as HTMLInputElement | null
-  if (!input) return
-  const value = ctrl.type === 'checkbox' ? input.checked : input.value
+function onInput(ctrl: FormControl, value: string) {
   values[ctrl.id] = value
   const errs = validateField(ctrl, value)
+  errors[ctrl.id] = errs.join('；')
+  applyAllRules(ctx, rules.value, ctrl.id)
+  renderPreview()
+}
+
+function onCheck(ctrl: FormControl, checked: boolean | 'indeterminate') {
+  values[ctrl.id] = checked === true
+  const errs = validateField(ctrl, values[ctrl.id])
   errors[ctrl.id] = errs.join('；')
   applyAllRules(ctx, rules.value, ctrl.id)
   renderPreview()

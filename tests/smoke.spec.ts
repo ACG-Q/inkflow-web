@@ -1,11 +1,24 @@
 import { describe, expect, it } from 'vitest'
 import { routes } from '../src/router/routes'
 
-const expectedPaths = ['/', '/sign', '/admin/login', '/admin', '/admin/editor', '/admin/fonts', '/admin/records', '/admin/settings']
+const expectedPaths = ['/', '/sign', '/admin/login', '/admin', '/admin/editor']
 
 describe('router routes', () => {
-  it('defines 8 routes with the expected paths', () => {
-    expect(routes).toHaveLength(8)
+  it('defines top-level routes with the expected paths', () => {
+    expect(routes).toHaveLength(5)
     expect(routes.map((route) => route.path)).toEqual(expectedPaths)
+  })
+
+  it('nests admin pages under the /admin layout', () => {
+    const admin = routes.find((route) => route.path === '/admin')
+    expect(admin).toBeDefined()
+    expect(admin?.children?.map((child) => child.path)).toEqual(['', 'fonts', 'records', 'settings'])
+  })
+
+  it('marks admin routes as requiring auth', () => {
+    const admin = routes.find((route) => route.path === '/admin')
+    expect(admin?.meta?.requiresAuth).toBe(true)
+    const editor = routes.find((route) => route.path === '/admin/editor')
+    expect(editor?.meta?.requiresAuth).toBe(true)
   })
 })

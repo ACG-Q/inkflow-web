@@ -1,30 +1,20 @@
-import { reactive } from 'vue'
+import { toast } from 'vue-sonner'
 
 export type ToastType = 'success' | 'error' | 'info'
 
-const state = reactive({
-  visible: false,
-  message: '',
-  type: 'info' as ToastType,
-})
-
-let timer: number | undefined
-
+/**
+ * 全局轻提示。内部委托 vue-sonner，保持原有 showToast(message, type) 调用方式不变。
+ */
 function showToast(message: string, type: ToastType = 'info') {
-  state.message = message
-  state.type = type
-  state.visible = true
-  if (timer) window.clearTimeout(timer)
-  timer = window.setTimeout(() => {
-    state.visible = false
-  }, 3000)
-}
-
-function closeToast() {
-  state.visible = false
-  if (timer) window.clearTimeout(timer)
+  if (type === 'success') {
+    toast.success(message)
+  } else if (type === 'error') {
+    toast.error(message)
+  } else {
+    toast.info(message)
+  }
 }
 
 export function useToast() {
-  return { state, showToast, closeToast }
+  return { showToast }
 }

@@ -1,97 +1,186 @@
 <template>
-  <div class="container">
-    <Toast />
+  <div class="mx-auto max-w-6xl px-4 py-8">
+    <div class="mb-8">
+      <PageHeader icon="file-text" title="字体管理器" description="上传并管理签署页面可用的手写字体" />
+    </div>
 
-    <header class="page-header">
-      <div class="page-title">
-        <span class="title-icon"><Icon name="file-text" :size="20" /></span>
-        <div>
-          <h1>字体管理器</h1>
-          <p>上传并管理签署页面可用的手写字体</p>
+    <Card class="p-6">
+      <div
+        class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-10 text-center transition-colors hover:border-primary/60"
+        :class="{ 'border-primary bg-primary/5': dragOver }"
+        @click="fileInput?.click()"
+        @dragenter.prevent="dragOver = true"
+        @dragover.prevent="dragOver = true"
+        @dragleave.prevent="dragOver = false"
+        @drop.prevent="onDrop"
+      >
+        <div class="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <Icon name="upload" :size="24" />
         </div>
-      </div>
-      <router-link to="/admin" class="back-link"><Icon name="arrow-left" :size="15" /> 管理仪表盘</router-link>
-    </header>
-
-    <section class="upload-card">
-      <div class="upload-area" :class="{ 'drag-over': dragOver }" @click="fileInput?.click()"
-           @dragenter.prevent="dragOver = true" @dragover.prevent="dragOver = true"
-           @dragleave.prevent="dragOver = false" @drop.prevent="onDrop">
-        <span class="upload-icon"><Icon name="upload" :size="26" /></span>
-        <div class="upload-title">拖拽字体文件到此处</div>
-        <div class="upload-sub">或点击本区域选择文件 · 支持 .ttf / .otf / .woff / .woff2</div>
-        <div v-if="selectedFileName" class="upload-selected"><Icon name="file-text" :size="14" /> {{ selectedFileName }}</div>
-      </div>
-
-      <div class="upload-form">
-        <div class="field">
-          <label for="fontFileInput">字体文件</label>
-          <button type="button" class="file-pick-btn" @click="fileInput?.click()"><Icon name="folder" :size="15" /> 选择文件</button>
-          <input id="fontFileInput" ref="fileInput" type="file" accept=".ttf,.otf,.woff,.woff2" class="visually-hidden"
-                 @change="onFileChange" />
+        <div class="text-base font-semibold text-foreground">拖拽字体文件到此处</div>
+        <div class="text-sm text-muted-foreground">或点击本区域选择文件 · 支持 .ttf / .otf / .woff / .woff2 · 可多选</div>
+        <div v-if="selectedFiles.length" class="mt-3 flex flex-wrap justify-center gap-2">
+          <span v-for="(f, i) in selectedFiles" :key="f.name + f.size"
+                class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+            <Icon name="file-text" :size="13" /> {{ f.name }}
+            <button type="button" class="text-primary/70 hover:text-primary" :aria-label="`移除 ${f.name}`"
+                    @click.stop="removeSelected(i)">
+              <Icon name="x" :size="12" />
+            </button>
+          </span>
         </div>
-        <div class="field field-grow">
-          <label for="fontDisplayName">显示名称（可选）</label>
-          <input id="fontDisplayName" v-model="displayName" type="text" placeholder="如：我的可爱字体" />
+        <p v-if="batchLimitHint" class="text-xs text-muted-foreground">{{ batchLimitHint }}</p>
+      </div>
+
+      <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <Input id="fontFileInput" ref="fileInput" type="file" multiple accept=".ttf,.otf,.woff,.woff2"
+                 class="hidden" @change="onFileChange" />
+          <Button type="button" variant="outline" @click="fileInput?.click()">
+            <Icon name="folder" :size="15" /> 选择文件
+          </Button>
+          <span class="text-sm text-muted-foreground">已选 {{ selectedFiles.length }} 个文件</span>
         </div>
-        <button class="upload-btn" :disabled="!selectedFileName" @click="upload"><Icon name="upload" :size="16" /> 上传字体</button>
+        <Button type="button" :disabled="!selectedFiles.length || uploading" @click="upload">
+          <Icon name="upload" :size="16" />
+          {{ uploading ? '上传中...' : selectedFiles.length ? `上传 ${selectedFiles.length} 个字体` : '上传字体' }}
+        </Button>
       </div>
-    </section>
+    </Card>
 
-    <section class="font-section">
-      <div class="section-head">
-        <h2>已上传字体</h2>
-        <span class="count-badge">{{ fonts.length }}</span>
-      </div>
-
-      <div v-if="fontsLoading" class="loading"><span class="spinner" aria-hidden="true"></span> 加载字体列表中...</div>
-
-      <div v-else-if="!fonts.length && !fontsError" class="empty-state">
-        <span class="empty-icon"><Icon name="file-text" :size="30" /></span>
-        <h3>暂无字体</h3>
-        <p>上传第一个字体文件后，签署页面即可使用它。</p>
+    <section class="mt-10">
+      <div class="mb-4 flex items-center gap-2">
+        <h2 class="text-lg font-semibold text-foreground">已上传字体</h2>
+        <Badge variant="secondary">{{ fonts.length }}</Badge>
       </div>
 
-      <div v-else-if="fontsError" class="empty-state">
-        <span class="empty-icon error"><Icon name="alert" :size="30" /></span>
-        <h3>加载失败</h3>
-        <p>无法获取字体列表，请检查网络或后端服务。</p>
-        <button type="button" class="retry-btn" @click="loadFonts">重试</button>
+      <div v-if="fontsLoading" class="flex items-center justify-center gap-2 py-16 text-muted-foreground">
+        <span class="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" aria-hidden="true" />
+        加载字体列表中...
       </div>
 
-      <div v-else class="font-grid">
-        <div v-for="font in fonts" :key="font.id" class="font-card">
-          <div class="font-preview" :style="{ fontFamily: `'${font.display_name}', monospace` }">Aa Bb 123</div>
-          <div class="font-info">
-            <div class="font-name-row">
-              <input v-if="editingId === font.id" v-model="editingName" class="edit-name-input"
-                     @keyup.enter="saveRename(font)" @blur="saveRename(font)" />
-              <span v-else class="name-display" :title="font.display_name">{{ font.display_name }}</span>
-            </div>
-            <div class="font-file">{{ font.file }}</div>
-            <div class="font-actions">
-              <button v-if="editingId === font.id" type="button" class="icon-btn confirm" title="保存名称"
-                      @click="saveRename(font)"><Icon name="check" :size="15" /></button>
+      <div v-else-if="!fonts.length && !fontsError"
+           class="flex flex-col items-center gap-3 rounded-xl border bg-card py-16 text-center shadow-sm">
+        <div class="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <Icon name="file-text" :size="28" />
+        </div>
+        <h3 class="text-lg font-semibold text-foreground">暂无字体</h3>
+        <p class="text-sm text-muted-foreground">上传第一个字体文件后，签署页面即可使用它。</p>
+      </div>
+
+      <div v-else-if="fontsError"
+           class="flex flex-col items-center gap-3 rounded-xl border bg-card py-16 text-center shadow-sm">
+        <div class="flex h-14 w-14 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+          <Icon name="alert" :size="28" />
+        </div>
+        <h3 class="text-lg font-semibold text-foreground">加载失败</h3>
+        <p class="text-sm text-muted-foreground">无法获取字体列表，请检查网络或后端服务。</p>
+        <Button variant="outline" size="sm" @click="loadFonts">重试</Button>
+      </div>
+
+      <div v-else class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        <Card v-for="font in fonts" :key="font.id" class="p-4 transition-shadow hover:shadow-md">
+          <div class="flex h-24 items-center justify-center rounded-lg bg-muted text-xl text-foreground"
+               :style="{ fontFamily: `'${font.display_name}', monospace` }">Aa Bb 123</div>
+          <div class="mt-3 flex items-center justify-between gap-2">
+            <Input v-if="editingId === font.id" v-model="editingName" class="h-8"
+                   @keyup.enter="saveRename(font)" @blur="saveRename(font)" />
+            <span v-else class="min-w-0 truncate text-sm font-semibold text-foreground" :title="font.display_name">
+              {{ font.display_name }}
+            </span>
+            <div class="flex flex-shrink-0 items-center gap-0.5">
+              <Button v-if="editingId === font.id" type="button" variant="ghost" size="icon-sm" title="保存名称"
+                      @click="saveRename(font)">
+                <Icon name="check" :size="15" />
+              </Button>
               <template v-else>
-                <button type="button" class="icon-btn" title="重命名" @click="startRename(font)"><Icon name="pencil" :size="15" /></button>
-                <button type="button" class="icon-btn danger" title="删除字体" @click="remove(font)"><Icon name="trash" :size="15" /></button>
+                <Button type="button" variant="ghost" size="icon-sm" title="重命名"
+                        @click="startRename(font)">
+                  <Icon name="pencil" :size="15" />
+                </Button>
+                <Button type="button" variant="ghost" size="icon-sm" title="删除字体" class="text-destructive hover:text-destructive"
+                        @click="remove(font)">
+                  <Icon name="trash" :size="15" />
+                </Button>
               </template>
             </div>
           </div>
-        </div>
+        </Card>
       </div>
     </section>
+
+    <Dialog v-model:open="reportOpen">
+      <DialogContent class="sm:max-w-lg">
+        <template v-if="report">
+        <DialogHeader>
+          <DialogTitle>导入结果</DialogTitle>
+        </DialogHeader>
+        <div class="flex flex-wrap gap-2">
+          <Badge class="bg-primary/10 text-primary hover:bg-primary/10">
+            <Icon name="check" :size="14" /> 成功 {{ report.uploaded.length }}
+          </Badge>
+          <Badge variant="secondary"><Icon name="info" :size="14" /> 重复 {{ report.duplicates.length }}</Badge>
+          <Badge class="bg-destructive/10 text-destructive hover:bg-destructive/10">
+            <Icon name="alert" :size="14" /> 失败 {{ report.failed.length }}
+          </Badge>
+        </div>
+        <div class="max-h-72 space-y-4 overflow-y-auto">
+          <div v-if="report.uploaded.length">
+            <h4 class="mb-2 text-sm font-semibold text-foreground">成功</h4>
+            <ul class="space-y-1.5">
+              <li v-for="item in report.uploaded" :key="item.id" class="flex items-center gap-2 text-sm">
+                <Icon name="check" :size="14" class="text-primary" />
+                <span class="min-w-0 truncate text-foreground">{{ item.display_name || item.original_filename }}</span>
+              </li>
+            </ul>
+          </div>
+          <div v-if="report.duplicates.length">
+            <h4 class="mb-2 text-sm font-semibold text-foreground">重复（未导入）</h4>
+            <ul class="space-y-1.5">
+              <li v-for="item in report.duplicates" :key="item.original_filename" class="flex items-center gap-2 text-sm">
+                <Icon name="info" :size="14" class="text-muted-foreground" />
+                <span class="min-w-0 truncate text-foreground">{{ item.original_filename }}</span>
+              </li>
+            </ul>
+          </div>
+          <div v-if="report.failed.length">
+            <h4 class="mb-2 text-sm font-semibold text-foreground">失败</h4>
+            <ul class="space-y-1.5">
+              <li v-for="item in report.failed" :key="item.original_filename" class="flex items-center gap-2 text-sm">
+                <Icon name="alert" :size="14" class="text-destructive" />
+                <span class="min-w-0 truncate text-foreground">{{ item.original_filename }}</span>
+                <span class="ml-auto flex-shrink-0 text-xs text-muted-foreground">{{ item.reason }}</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button type="button" @click="closeReport">完成</Button>
+        </DialogFooter>
+        </template>
+      </DialogContent>
+    </Dialog>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { api } from '@/api'
-import type { FontItem } from '@/types'
+import type { FontBatchReport, FontItem } from '@/types'
 import Icon from '@/components/Icon.vue'
-import Toast from '@/components/Toast.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import { useToast } from '@/composables/useToast'
-import '../styles/admin_fonts.css'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
 
 const ALLOWED_FONT_EXTS = ['ttf', 'otf', 'woff', 'woff2']
 
@@ -99,21 +188,30 @@ function getFontExt(file: File) {
   return file.name.split('.').pop()?.toLowerCase() || ''
 }
 
-function defaultNameFromFile(file: File) {
-  return file.name.replace(/\.[^/.]+$/, '')
-}
-
 const fonts = ref<FontItem[]>([])
 const fontsLoading = ref(true)
 const fontsError = ref(false)
-const displayName = ref('')
 const fileInput = ref<HTMLInputElement | null>(null)
 const dragOver = ref(false)
 const editingId = ref<string | null>(null)
 const editingName = ref('')
+const selectedFiles = ref<File[]>([])
+const uploading = ref(false)
+const batchLimit = ref<number | null>(null)
+const report = ref<FontBatchReport | null>(null)
 const { showToast } = useToast()
 
-const selectedFileName = computed(() => fileInput.value?.files?.[0]?.name || '')
+const batchLimitHint = computed(() => {
+  if (batchLimit.value === null) return ''
+  return batchLimit.value === 0 ? '无单次导入数量上限' : `单次最多导入 ${batchLimit.value} 个文件`
+})
+
+const reportOpen = computed({
+  get: () => report.value !== null,
+  set: (v: boolean) => {
+    if (!v) closeReport()
+  },
+})
 
 function injectFontFace(font: FontItem) {
   const styleId = `font-${font.id}`
@@ -144,49 +242,74 @@ async function loadFonts() {
   }
 }
 
-async function upload() {
-  const file = fileInput.value?.files?.[0]
-  if (!file) { showToast('请先选择字体文件', 'error'); return }
-  const ext = getFontExt(file)
-  if (!ALLOWED_FONT_EXTS.includes(ext)) {
-    showToast('不支持的字体格式，仅支持 .ttf/.otf/.woff/.woff2', 'error')
-    return
+async function loadBatchLimit() {
+  try {
+    batchLimit.value = await api.getFontBatchLimit()
+  } catch (err) {
+    console.error(err)
   }
-  await doUpload(file, displayName.value.trim())
 }
 
-async function doUpload(file: File, name: string) {
-  try {
-    const data = await api.uploadFont(file, name)
-    showToast(`字体"${data.display_name}"上传成功`, 'success')
-    displayName.value = ''
-    if (fileInput.value) fileInput.value.value = ''
-    loadFonts()
-  } catch (err) {
-    showToast((err as Error).message || '上传请求失败', 'error')
+function addFiles(incoming: File[]) {
+  let invalid = 0
+  for (const file of incoming) {
+    if (!ALLOWED_FONT_EXTS.includes(getFontExt(file))) {
+      invalid++
+      continue
+    }
+    const exists = selectedFiles.value.some(f => f.name === file.name && f.size === file.size)
+    if (!exists) selectedFiles.value.push(file)
   }
+  if (invalid > 0) showToast(`${invalid} 个文件格式不支持，仅支持 .ttf/.otf/.woff/.woff2`, 'error')
 }
 
 function onFileChange() {
-  const file = fileInput.value?.files?.[0]
-  if (file && !displayName.value.trim()) {
-    displayName.value = defaultNameFromFile(file)
+  const list = fileInput.value?.files
+  if (list) addFiles(Array.from(list))
+  if (fileInput.value) fileInput.value.value = ''
+}
+
+function onDrop(e: DragEvent) {
+  dragOver.value = false
+  const list = e.dataTransfer?.files
+  if (list) addFiles(Array.from(list))
+}
+
+function removeSelected(index: number) {
+  selectedFiles.value.splice(index, 1)
+}
+
+async function upload() {
+  if (!selectedFiles.value.length) { showToast('请先选择字体文件', 'error'); return }
+  if (batchLimit.value !== null && batchLimit.value > 0 && selectedFiles.value.length > batchLimit.value) {
+    showToast(`单次批量导入最多 ${batchLimit.value} 个文件，请减少后重试`, 'error')
+    return
+  }
+  uploading.value = true
+  try {
+    const result = await api.uploadFonts(selectedFiles.value)
+    report.value = result
+    const total = result.uploaded.length + result.duplicates.length + result.failed.length
+    if (result.uploaded.length === total) {
+      showToast(`成功导入 ${result.uploaded.length} 个字体`, 'success')
+    } else {
+      showToast(`导入完成：成功 ${result.uploaded.length}，重复 ${result.duplicates.length}，失败 ${result.failed.length}`, 'info')
+    }
+    selectedFiles.value = []
+    loadFonts()
+  } catch (err) {
+    showToast((err as Error).message || '上传请求失败', 'error')
+  } finally {
+    uploading.value = false
   }
 }
 
-async function onDrop(e: DragEvent) {
-  dragOver.value = false
-  const file = e.dataTransfer?.files?.[0]
-  if (!file) return
-  const ext = getFontExt(file)
-  if (!ALLOWED_FONT_EXTS.includes(ext)) {
-    showToast('不支持的字体格式，仅支持 .ttf/.otf/.woff/.woff2', 'error')
-    return
-  }
-  let name = displayName.value.trim()
-  if (!name) name = defaultNameFromFile(file)
-  displayName.value = name
-  await doUpload(file, name)
+function closeReport() {
+  report.value = null
+}
+
+function onKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && report.value) closeReport()
 }
 
 function startRename(font: FontItem) {
@@ -227,11 +350,14 @@ function preventDocumentDefaults(e: Event) {
 onMounted(() => {
   document.addEventListener('dragover', preventDocumentDefaults)
   document.addEventListener('drop', preventDocumentDefaults)
+  document.addEventListener('keydown', onKeydown)
   loadFonts()
+  loadBatchLimit()
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('dragover', preventDocumentDefaults)
   document.removeEventListener('drop', preventDocumentDefaults)
+  document.removeEventListener('keydown', onKeydown)
 })
 </script>

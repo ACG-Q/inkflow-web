@@ -1,86 +1,110 @@
 <template>
-  <div class="settings-container">
-    <div class="settings-header">
-      <h1>✒️ 手写设置</h1>
-      <p>配置签署图片的手写效果参数，保存后对新签署立即生效</p>
+  <div class="mx-auto max-w-4xl px-4 py-8">
+    <div class="mb-8">
+      <PageHeader icon="hand" title="手写设置" description="配置签署图片的手写效果参数，保存后对新签署立即生效" />
     </div>
 
-    <div v-if="loading" class="loading">加载设置...</div>
+    <div v-if="loading" class="py-16 text-center text-muted-foreground">加载设置...</div>
 
-    <form v-else class="settings-form" @submit.prevent="save">
-      <section class="settings-section">
-        <h2>基础参数</h2>
-        <div class="settings-row">
-          <label>字体 <select v-model="form.font_family">
-            <option value="sans-serif">sans-serif（系统默认）</option>
-            <option v-for="f in fonts" :key="f.id" :value="f.file">{{ f.display_name }}</option>
-          </select></label>
-          <label>墨迹透明度下限（0–1）
-            <input v-model.number="form.ink_opacity_min" type="number" min="0" max="1" step="0.01" />
-          </label>
-          <label>墨迹透明度上限（0–1）
-            <input v-model.number="form.ink_opacity_max" type="number" min="0" max="1" step="0.01" />
-          </label>
+    <form v-else class="space-y-6" @submit.prevent="save">
+      <Card class="p-6">
+        <h2 class="mb-5 text-sm font-bold tracking-wider text-muted-foreground uppercase">基础参数</h2>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div class="space-y-1.5">
+            <Label>字体</Label>
+            <Select v-model="form.font_family">
+              <SelectTrigger class="w-full"><SelectValue placeholder="选择字体" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="sans-serif">sans-serif（系统默认）</SelectItem>
+                <SelectItem v-for="f in fonts" :key="f.id" :value="f.file">{{ f.display_name }}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div class="space-y-1.5">
+            <Label>墨迹透明度下限（0–1）</Label>
+            <Input v-model.number="form.ink_opacity_min" type="number" min="0" max="1" step="0.01" />
+          </div>
+          <div class="space-y-1.5">
+            <Label>墨迹透明度上限（0–1）</Label>
+            <Input v-model.number="form.ink_opacity_max" type="number" min="0" max="1" step="0.01" />
+          </div>
+          <div class="space-y-1.5">
+            <Label>字间距</Label>
+            <Input v-model.number="form.char_spacing" type="number" min="0" step="0.1" />
+          </div>
+          <div class="space-y-1.5">
+            <Label>字符抖动</Label>
+            <Input v-model.number="form.char_jitter" type="number" min="0" step="0.1" />
+          </div>
+          <div class="space-y-1.5">
+            <Label>字符旋转</Label>
+            <Input v-model.number="form.char_rotation" type="number" min="0" step="0.1" />
+          </div>
+          <div class="space-y-1.5">
+            <Label>基线漂移</Label>
+            <Input v-model.number="form.baseline_drift" type="number" min="0" step="0.1" />
+          </div>
+          <div class="space-y-1.5">
+            <Label>全局倾斜</Label>
+            <Input v-model.number="form.global_tilt" type="number" step="0.1" />
+          </div>
+          <div class="space-y-1.5">
+            <Label>阴影模糊</Label>
+            <Input v-model.number="form.shadow_blur" type="number" min="0" step="0.1" />
+          </div>
         </div>
-        <div class="settings-row">
-          <label>字间距
-            <input v-model.number="form.char_spacing" type="number" min="0" step="0.1" />
-          </label>
-          <label>字符抖动
-            <input v-model.number="form.char_jitter" type="number" min="0" step="0.1" />
-          </label>
-          <label>字符旋转
-            <input v-model.number="form.char_rotation" type="number" min="0" step="0.1" />
-          </label>
-        </div>
-        <div class="settings-row">
-          <label>基线漂移
-            <input v-model.number="form.baseline_drift" type="number" min="0" step="0.1" />
-          </label>
-          <label>全局倾斜
-            <input v-model.number="form.global_tilt" type="number" step="0.1" />
-          </label>
-          <label>阴影模糊
-            <input v-model.number="form.shadow_blur" type="number" min="0" step="0.1" />
-          </label>
-        </div>
-      </section>
+      </Card>
 
-      <section class="settings-section">
-        <h2>纸张与墨渍</h2>
-        <div class="settings-row">
-          <label>纸张纹理 <input v-model="form.paper_enabled" type="checkbox" /></label>
-          <label>纸张不透明度（0–1）
-            <input v-model.number="form.paper_opacity" type="number" min="0" max="1" step="0.01" />
-          </label>
-          <label>纤维数量
-            <input v-model.number="form.fiber_count" type="number" min="0" step="1" />
-          </label>
-          <label>纸点数
-            <input v-model.number="form.dot_count" type="number" min="0" step="1" />
-          </label>
+      <Card class="p-6">
+        <h2 class="mb-5 text-sm font-bold tracking-wider text-muted-foreground uppercase">纸张与墨渍</h2>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div class="flex items-end pb-1">
+            <Label class="gap-2"><Checkbox v-model:checked="form.paper_enabled" /> 纸张纹理</Label>
+          </div>
+          <div class="space-y-1.5">
+            <Label>纸张不透明度（0–1）</Label>
+            <Input v-model.number="form.paper_opacity" type="number" min="0" max="1" step="0.01" />
+          </div>
+          <div class="space-y-1.5">
+            <Label>纤维数量</Label>
+            <Input v-model.number="form.fiber_count" type="number" min="0" step="1" />
+          </div>
+          <div class="space-y-1.5">
+            <Label>纸点数</Label>
+            <Input v-model.number="form.dot_count" type="number" min="0" step="1" />
+          </div>
+          <div class="flex items-end pb-1">
+            <Label class="gap-2"><Checkbox v-model:checked="form.ink_spots_enabled" /> 墨渍效果</Label>
+          </div>
+          <div class="space-y-1.5">
+            <Label>墨渍出现概率（0–1）</Label>
+            <Input v-model.number="form.ink_spots_chance" type="number" min="0" max="1" step="0.01" />
+          </div>
+          <div class="space-y-1.5">
+            <Label>墨渍最多数量</Label>
+            <Input v-model.number="form.ink_spots_max" type="number" min="0" step="1" />
+          </div>
+          <div class="flex items-end pb-1">
+            <Label class="gap-2"><Checkbox v-model:checked="form.checkbox_enabled" /> 勾选框效果</Label>
+          </div>
         </div>
-        <div class="settings-row">
-          <label>墨渍效果 <input v-model="form.ink_spots_enabled" type="checkbox" /></label>
-          <label>墨渍出现概率（0–1）
-            <input v-model.number="form.ink_spots_chance" type="number" min="0" max="1" step="0.01" />
-          </label>
-          <label>墨渍最多数量
-            <input v-model.number="form.ink_spots_max" type="number" min="0" step="1" />
-          </label>
-        </div>
-        <div class="settings-row">
-          <label>勾选框效果 <input v-model="form.checkbox_enabled" type="checkbox" /></label>
-        </div>
-      </section>
+      </Card>
 
-      <div class="settings-actions">
-        <button type="submit" class="save-btn" :disabled="saving">{{ saving ? '保存中...' : '保存设置' }}</button>
-        <router-link to="/admin" class="back-btn">返回仪表盘</router-link>
+      <Card class="p-6">
+        <h2 class="mb-5 text-sm font-bold tracking-wider text-muted-foreground uppercase">字体导入</h2>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div class="space-y-1.5">
+            <Label>批量导入数量上限</Label>
+            <Input v-model.number="batchLimit" type="number" min="0" step="1" />
+            <p class="text-xs text-muted-foreground">单次批量导入的字体文件数量上限，0 表示无限制（默认 10）。</p>
+          </div>
+        </div>
+      </Card>
+
+      <div class="flex justify-end">
+        <Button type="submit" :disabled="saving">{{ saving ? '保存中...' : '保存设置' }}</Button>
       </div>
     </form>
-
-    <Toast />
   </div>
 </template>
 
@@ -88,9 +112,21 @@
 import { onMounted, reactive, ref } from 'vue'
 import { api } from '@/api'
 import type { FontItem } from '@/types'
-import Toast from '@/components/Toast.vue'
+import Icon from '@/components/Icon.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import { useToast } from '@/composables/useToast'
-import '../styles/admin_settings.css'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 
 interface HandwritingForm {
   font_family: string
@@ -133,6 +169,7 @@ const form = reactive<HandwritingForm>({
 })
 
 const fonts = ref<FontItem[]>([])
+const batchLimit = ref(10)
 const loading = ref(true)
 const saving = ref(false)
 const { showToast } = useToast()
@@ -160,12 +197,14 @@ function fillForm(data: Record<string, any>) {
 async function load() {
   loading.value = true
   try {
-    const [settings, fontList] = await Promise.all([
+    const [settings, fontList, limit] = await Promise.all([
       api.getHandwritingSettings(),
       api.listFonts(),
+      api.getFontBatchLimit(),
     ])
     fillForm(settings)
     fonts.value = fontList
+    batchLimit.value = limit
   } catch (err) {
     console.error(err)
     showToast('加载失败: ' + (err as Error).message, 'error')
@@ -177,7 +216,10 @@ async function load() {
 async function save() {
   saving.value = true
   try {
-    await api.updateHandwritingSettings({ ...form })
+    await Promise.all([
+      api.updateHandwritingSettings({ ...form }),
+      api.updateFontBatchLimit(batchLimit.value),
+    ])
     showToast('设置已保存', 'success')
   } catch (err) {
     showToast('保存失败: ' + (err as Error).message, 'error')

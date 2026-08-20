@@ -1,21 +1,52 @@
 <template>
-  <div class="login-page">
-    <form class="login-card" @submit.prevent="submit">
-      <h2>🔐 管理登录</h2>
-      <p class="login-subtitle">请输入管理员账号与密码</p>
-      <label class="login-field">
-        <span>用户名</span>
-        <input v-model="username" type="text" autocomplete="username" placeholder="admin" />
-      </label>
-      <label class="login-field">
-        <span>密码</span>
-        <input v-model="password" type="password" autocomplete="current-password" placeholder="请输入密码" />
-      </label>
-      <p v-if="error" class="login-error">{{ error }}</p>
-      <button type="submit" class="login-btn" :disabled="loading">
-        {{ loading ? '登录中...' : '登 录' }}
-      </button>
-      <router-link to="/" class="login-back">← 返回首页</router-link>
+  <div class="flex min-h-screen items-center justify-center bg-gradient-to-br from-background to-accent p-4">
+    <form class="w-full max-w-sm" @submit.prevent="submit">
+      <Card class="p-8">
+        <div class="mb-6 flex flex-col items-center gap-3">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+            <Icon name="pencil" :size="22" />
+          </div>
+          <div class="text-center">
+            <h2 class="text-xl font-bold tracking-wide text-foreground">墨流 Inkflow</h2>
+            <p class="mt-1 text-sm text-muted-foreground">管理登录</p>
+          </div>
+        </div>
+
+        <div class="space-y-4">
+          <div class="space-y-1.5">
+            <Label for="login-username">用户名</Label>
+            <div class="relative">
+              <Icon name="user" :size="16"
+                    class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Input id="login-username" v-model="username" type="text" autocomplete="username"
+                     placeholder="admin" class="pl-9" />
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <Label for="login-password">密码</Label>
+            <div class="relative">
+              <Icon name="lock" :size="16"
+                    class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Input id="login-password" v-model="password" type="password" autocomplete="current-password"
+                     placeholder="请输入密码" class="pl-9" />
+            </div>
+          </div>
+
+          <Alert v-if="error" variant="destructive" class="justify-center">
+            <AlertDescription class="text-sm">{{ error }}</AlertDescription>
+          </Alert>
+
+          <Button type="submit" class="w-full" size="lg" :disabled="loading">
+            {{ loading ? '登录中...' : '登 录' }}
+          </Button>
+
+          <router-link to="/"
+                       class="inline-flex w-full items-center justify-center gap-1 text-sm text-muted-foreground transition-colors hover:text-primary">
+            <Icon name="arrow-left" :size="14" /> 返回首页
+          </router-link>
+        </div>
+      </Card>
     </form>
   </div>
 </template>
@@ -24,7 +55,13 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '@/api'
-import '../styles/admin_login.css'
+import { refreshAuth } from '@/composables/useAuth'
+import Icon from '@/components/Icon.vue'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 const router = useRouter()
 const username = ref('admin')
@@ -42,6 +79,7 @@ async function submit() {
   try {
     const data = await api.login(username.value, password.value)
     api.setToken(data.token)
+    refreshAuth()
     router.push('/admin')
   } catch (err) {
     error.value = (err as Error).message || '登录失败'

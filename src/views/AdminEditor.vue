@@ -1,454 +1,468 @@
 <template>
-  <Toast />
-
-  <!-- 顶部栏 -->
-  <div class="top-bar">
-    <div class="top-bar-left">
-      <button class="icon-btn" title="返回列表" @click="router.push('/')"><Icon name="arrow-left" /></button>
-      <div class="top-bar-title-wrap">
-        <h2 class="top-bar-title">协议模板配置终端</h2>
-        <span class="version-badge">v3.0 规则引擎</span>
-      </div>
-    </div>
-    <div class="top-bar-right">
-      <div class="topbar-group">
-        <button class="topbar-btn" :class="{ active: controlListVisible }" @click="toggleControlList">
-          <Icon name="list" /><span>控件列表</span>
-        </button>
-        <button class="topbar-btn" :class="{ active: rulesPanelVisible }" @click="toggleRulesPanel">
-          <Icon name="sliders" /><span>规则管理</span>
-        </button>
-      </div>
-      <div class="topbar-group template-name-group">
-        <label class="visually-hidden" for="templateNameInput">模板名称</label>
-        <input id="templateNameInput" type="text" v-model="templateName" class="template-name-input" placeholder="未命名协议" />
-      </div>
-      <div class="topbar-group">
-        <button class="btn-secondary" @click="exportTemplate"><Icon name="download" /><span>导出模板</span></button>
-        <button class="btn-primary" @click="saveTemplate"><Icon name="save" /><span>保存模板</span></button>
-      </div>
-    </div>
-  </div>
-
-  <div class="main-container">
-    <!-- 侧边栏 -->
-    <div class="sidebar">
-      <section class="tool-section">
-        <h3 class="section-title"><Icon name="image" /> 画板底图</h3>
-        <input type="file" id="fileInput" accept=".pdf,image/*" style="display:none" @change="onFileChange" />
-        <button class="side-btn" @click="triggerFileInput"><Icon name="folder" /><span>{{ selectedFile ? '重新选择文件' : '选择文件' }}</span></button>
-        <button class="side-btn side-btn-primary" :disabled="!selectedFile" @click="onUpload"><Icon name="upload" /><span>开始上传</span></button>
-        <p v-if="selectedFile" class="file-hint" :title="selectedFile.name">{{ selectedFile.name }}</p>
-      </section>
-
-      <section class="tool-section">
-        <h3 class="section-title"><Icon name="plus" /> 添加控件</h3>
-        <button class="side-btn" @click="addControl('textbox')"><Icon name="type" /><span>文本框</span></button>
-        <button class="side-btn" @click="addControl('checkbox')"><Icon name="check-square" /><span>复选框</span></button>
-      </section>
-
-      <section class="tool-section">
-        <h3 class="section-title"><Icon name="sliders" /> 编辑器设置</h3>
-        <label class="setting-row">
-          <span class="setting-label">自动对齐吸附</span>
-          <span class="switch">
-            <input type="checkbox" v-model="enableSnapping" />
-            <span class="slider"></span>
-          </span>
-        </label>
-      </section>
-
-      <section class="tool-section shortcut-card">
-        <h3 class="section-title"><Icon name="keyboard" /> 快捷键</h3>
-        <div class="shortcut-row"><span class="kbd">Ctrl</span>+滚轮 <span class="shortcut-desc">缩放画布</span></div>
-        <div class="shortcut-row"><span class="kbd">Space</span>/<span class="kbd">Alt</span> <span class="shortcut-desc">抓手平移</span></div>
-        <div class="shortcut-row"><span class="kbd">Del</span> <span class="shortcut-desc">快速删除</span></div>
-        <div class="shortcut-row"><span class="kbd">Esc</span> <span class="shortcut-desc">关闭弹窗</span></div>
-      </section>
-
-      <button class="sidebar-back-btn" @click="router.push('/')"><Icon name="arrow-left" /> 返回列表</button>
+  <div class="editor-root relative flex h-screen flex-col overflow-hidden bg-[#eef2f6]">
+    <!-- 顶级导航（滚动时自动隐藏） -->
+    <div ref="navWrapEl" class="z-100 shrink-0 transition-transform duration-300">
+      <SiteNav />
     </div>
 
-    <!-- 画布区域 -->
-    <div class="main-content" id="scrollContainer" ref="scrollContainer">
-      <div class="canvas-wrapper">
-        <canvas ref="canvasEl"></canvas>
+    <!-- 编辑器工具栏（常驻，导航隐藏时上移补位） -->
+    <div ref="toolbarEl" class="z-90 flex h-14 shrink-0 items-center justify-between border-b border-border bg-card px-4 shadow-[0_1px_4px_rgba(30,41,59,0.04)] transition-transform duration-300">
+      <div class="flex min-w-0 items-center gap-3">
+        <Button variant="ghost" size="icon" title="返回列表" @click="router.push('/')"><Icon name="arrow-left" /></Button>
+        <div class="flex min-w-0 items-baseline gap-2.5">
+          <h2 class="text-base font-bold whitespace-nowrap text-foreground">协议模板配置终端</h2>
+          <Badge variant="secondary" class="whitespace-nowrap">v3.0 规则引擎</Badge>
+        </div>
       </div>
+      <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2">
+          <Button variant="ghost" size="sm" :class="{ 'bg-primary/10 font-semibold text-primary': controlListVisible }" @click="toggleControlList">
+            <Icon name="list" /><span>控件列表</span>
+          </Button>
+          <Button variant="ghost" size="sm" :class="{ 'bg-primary/10 font-semibold text-primary': rulesPanelVisible }" @click="toggleRulesPanel">
+            <Icon name="sliders" /><span>规则管理</span>
+          </Button>
+        </div>
+        <div class="min-w-[180px] max-w-[320px] flex-1 border-l border-border pl-3">
+          <label class="sr-only" for="templateNameInput">模板名称</label>
+          <Input id="templateNameInput" type="text" v-model="templateName" class="h-9 bg-muted" placeholder="未命名协议" />
+        </div>
+        <div class="flex items-center gap-2 border-l border-border pl-3">
+          <Button variant="outline" size="sm" @click="exportTemplate"><Icon name="download" /><span>导出模板</span></Button>
+          <Button size="sm" @click="saveTemplate"><Icon name="save" /><span>保存模板</span></Button>
+        </div>
+        <div class="flex items-center gap-2 border-l border-border pl-3">
+          <UserMenu compact />
+        </div>
+      </div>
+    </div>
+
+    <div class="relative flex flex-1 overflow-hidden">
+      <!-- 侧边栏 -->
+      <aside class="z-90 flex w-[280px] shrink-0 flex-col gap-5 overflow-y-auto border-r border-border bg-card p-4">
+        <section class="flex flex-col gap-2">
+          <h3 class="ml-0.5 mb-1 flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase"><Icon name="image" /> 画板底图</h3>
+          <input type="file" id="fileInput" accept=".pdf,image/*" class="hidden" @change="onFileChange" />
+          <Button variant="outline" class="h-[38px] w-full justify-start rounded-[10px]" @click="triggerFileInput"><Icon name="folder" /><span>{{ selectedFile ? '重新选择文件' : '选择文件' }}</span></Button>
+          <Button class="h-[38px] w-full rounded-[10px]" :disabled="!selectedFile" @click="onUpload"><Icon name="upload" /><span>开始上传</span></Button>
+          <p v-if="selectedFile" class="m-0 truncate rounded-lg bg-muted px-2.5 py-1.5 text-xs text-muted-foreground" :title="selectedFile.name">{{ selectedFile.name }}</p>
+        </section>
+
+        <section class="flex flex-col gap-2">
+          <h3 class="ml-0.5 mb-1 flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase"><Icon name="plus" /> 添加控件</h3>
+          <Button variant="outline" class="h-[38px] w-full justify-start rounded-[10px]" @click="addControl('textbox')"><Icon name="type" /><span>文本框</span></Button>
+          <Button variant="outline" class="h-[38px] w-full justify-start rounded-[10px]" @click="addControl('checkbox')"><Icon name="check-square" /><span>复选框</span></Button>
+        </section>
+
+        <section class="flex flex-col gap-2">
+          <h3 class="ml-0.5 mb-1 flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase"><Icon name="sliders" /> 编辑器设置</h3>
+          <div class="flex h-[38px] cursor-pointer items-center justify-between px-1">
+            <span class="text-sm text-foreground">自动对齐吸附</span>
+            <Switch aria-label="自动对齐吸附" :checked="enableSnapping" @update:checked="(v: boolean) => (enableSnapping = v)" />
+          </div>
+        </section>
+
+        <section class="flex flex-col gap-1 rounded-[10px] bg-muted p-3">
+          <h3 class="ml-0.5 mb-1 flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase"><Icon name="keyboard" /> 快捷键</h3>
+          <div class="flex items-center gap-1.5 text-xs leading-relaxed text-muted-foreground"><kbd class="rounded-[5px] border border-border border-b-2 bg-card px-1.5 py-0.5 text-[11px] font-semibold text-foreground">Ctrl</kbd>+滚轮 <span class="ml-1">缩放画布</span></div>
+          <div class="flex items-center gap-1.5 text-xs leading-relaxed text-muted-foreground"><kbd class="rounded-[5px] border border-border border-b-2 bg-card px-1.5 py-0.5 text-[11px] font-semibold text-foreground">Space</kbd>/<kbd class="rounded-[5px] border border-border border-b-2 bg-card px-1.5 py-0.5 text-[11px] font-semibold text-foreground">Alt</kbd> <span class="ml-1">抓手平移</span></div>
+          <div class="flex items-center gap-1.5 text-xs leading-relaxed text-muted-foreground"><kbd class="rounded-[5px] border border-border border-b-2 bg-card px-1.5 py-0.5 text-[11px] font-semibold text-foreground">Del</kbd> <span class="ml-1">快速删除</span></div>
+          <div class="flex items-center gap-1.5 text-xs leading-relaxed text-muted-foreground"><kbd class="rounded-[5px] border border-border border-b-2 bg-card px-1.5 py-0.5 text-[11px] font-semibold text-foreground">Esc</kbd> <span class="ml-1">关闭弹窗</span></div>
+        </section>
+
+        <Button variant="outline" class="mt-auto w-full" @click="router.push('/')"><Icon name="arrow-left" /> 返回列表</Button>
+      </aside>
+
+      <!-- 画布区域 -->
+      <div class="relative flex flex-1 overflow-auto bg-[#eef2f6] bg-[radial-gradient(#d5dce3_1px,transparent_1px)] bg-size-[24px_24px]" id="scrollContainer" ref="scrollContainer">
+        <div class="m-12 h-fit w-fit rounded-md border border-border bg-card leading-none shadow-md">
+          <canvas ref="canvasEl"></canvas>
+        </div>
+      </div>
+
+      <!-- 属性面板 -->
+      <aside id="propsPanel" v-show="propsVisible" class="flex w-[320px] shrink-0 flex-col gap-3 overflow-y-auto border-l border-border bg-card p-4">
+        <div class="flex items-center justify-between border-b border-border pb-3">
+          <h3 class="flex items-center gap-2 text-[15px] font-semibold text-foreground"><Icon name="sliders" /> 控件属性</h3>
+          <Button variant="ghost" size="icon-sm" title="关闭属性面板" @click="propsVisible = false"><Icon name="x" /></Button>
+        </div>
+        <div class="flex flex-col gap-3 rounded-[10px] border border-border bg-muted p-3.5">
+          <h4 class="m-0 text-xs font-semibold tracking-wider text-muted-foreground uppercase">基础</h4>
+          <label class="flex flex-col gap-1.5 text-xs text-foreground">
+            <span class="font-medium">映射 ID（后端关联 Key）</span>
+            <Input id="propId" placeholder="例如: user_name" v-model="propsState.id" class="h-[34px] bg-card" />
+          </label>
+          <label class="flex flex-col gap-1.5 text-xs text-foreground">
+            <span class="font-medium">字段标签（提示文本）</span>
+            <Input id="propLabel" placeholder="例如: 甲方签名处" v-model="propsState.label" class="h-[34px] bg-card" />
+          </label>
+        </div>
+        <div v-if="showTextProps" id="textGroup" class="flex flex-col gap-3 rounded-[10px] border border-border bg-muted p-3.5">
+          <h4 class="m-0 text-xs font-semibold tracking-wider text-muted-foreground uppercase">文本样式</h4>
+          <label class="flex flex-col gap-1.5 text-xs text-foreground">
+            <span class="font-medium">字体大小 (px)</span>
+            <Input id="propFontSize" type="number" v-model="propsState.fontSize" class="h-[34px] bg-card" />
+          </label>
+          <label class="flex flex-col gap-1.5 text-xs text-foreground">
+            <span class="font-medium">预设字体</span>
+            <div ref="fontSelectRef" class="font-select relative" @click.stop="toggleFontDropdown">
+              <div class="flex h-[34px] cursor-pointer items-center gap-2 rounded-lg border border-border bg-card px-2.5 text-sm text-foreground transition-colors select-none hover:border-primary">
+                <span class="min-w-0 flex-1 truncate">{{ currentFontOpt ? currentFontOpt.text : 'Arial' }}</span>
+                <span class="shrink-0 text-sm text-muted-foreground" :style="currentFontOpt ? { fontFamily: currentFontOpt.fontCss } : undefined">ABC123</span>
+                <span class="shrink-0 border-l-[5px] border-r-[5px] border-t-[6px] border-l-transparent border-r-transparent border-t-muted-foreground transition-transform" :class="{ 'rotate-180': fontDropdownOpen }" aria-hidden="true"></span>
+              </div>
+              <div v-if="fontDropdownOpen" class="fixed z-300 max-h-[260px] overflow-y-auto rounded-lg border border-border bg-card p-1 shadow-lg" role="listbox"
+                   :style="{ top: fontDropdownPos.top + 'px', left: fontDropdownPos.left + 'px', width: fontDropdownPos.width + 'px' }">
+                <button v-for="opt in allFontOptions" :key="opt.value" type="button" role="option"
+                        class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm text-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+                        :class="{ 'bg-primary/10 text-primary': opt.value === propsState.fontFamilyId }"
+                        @click="selectFontOption(opt)">
+                  <span class="min-w-0 flex-1 truncate">{{ opt.text }}</span>
+                  <span class="shrink-0 text-[15px]" :style="{ fontFamily: opt.fontCss }">ABC123</span>
+                </button>
+              </div>
+            </div>
+          </label>
+          <label id="previewTextGroup" class="flex flex-col gap-1.5 text-xs text-foreground">
+            <span class="font-medium">预览显示文本</span>
+            <Input id="propPreviewText" placeholder="在画布上显示的占位文字" v-model="propsState.previewText" class="h-[34px] bg-card" />
+          </label>
+        </div>
+        <div v-else id="checkGroup" class="flex flex-col gap-3 rounded-[10px] border border-border bg-muted p-3.5">
+          <h4 class="m-0 text-xs font-semibold tracking-wider text-muted-foreground uppercase">方框</h4>
+          <label class="flex flex-col gap-1.5 text-xs text-foreground">
+            <span class="font-medium">方框尺寸</span>
+            <Input id="propCheckSize" type="number" v-model="propsState.checkSize" class="h-[34px] bg-card" />
+          </label>
+        </div>
+        <Button variant="outline" class="h-[38px] border-destructive text-destructive hover:bg-destructive hover:text-white" @click="deleteSelected"><Icon name="trash" /> 彻底移除控件</Button>
+        <div class="flex items-start gap-2 rounded-[10px] bg-primary/10 p-2.5 text-xs leading-relaxed text-muted-foreground"><Icon name="alert" class="mt-0.5 text-primary" /> 必填、默认值、校验规则请在「规则管理」中配置</div>
+      </aside>
     </div>
 
     <!-- 悬浮工具按钮 -->
-    <div class="canvas-tools">
-      <div class="tool-segmented" role="group" aria-label="编辑工具">
-        <button class="seg-btn" :class="{ active: activeTool === 'edit' }" title="编辑模式（拖动控件）" @click="activeTool = 'edit'"><Icon name="mouse-pointer" /><span>编辑</span></button>
-        <button class="seg-btn" :class="{ active: activeTool === 'pan' }" title="拖动模式（平移画布）" @click="activeTool = 'pan'"><Icon name="hand" /><span>拖动</span></button>
+    <div class="fixed right-[340px] bottom-6 z-100 flex items-center gap-1 rounded-xl border border-border bg-card p-1.5 shadow-lg">
+      <div class="flex items-center rounded-lg bg-muted p-0.5" role="group" aria-label="编辑工具">
+        <Button variant="ghost" size="sm" class="h-[30px] rounded-md px-2.5 text-xs" :class="{ 'bg-card font-semibold text-primary shadow-sm': activeTool === 'edit' }" title="编辑模式（拖动控件）" @click="activeTool = 'edit'"><Icon name="mouse-pointer" /><span>编辑</span></Button>
+        <Button variant="ghost" size="sm" class="h-[30px] rounded-md px-2.5 text-xs" :class="{ 'bg-card font-semibold text-primary shadow-sm': activeTool === 'pan' }" title="拖动模式（平移画布）" @click="activeTool = 'pan'"><Icon name="hand" /><span>拖动</span></Button>
       </div>
-      <div class="tool-separator"></div>
-      <div class="tool-zoom">
-        <button class="tool-btn" title="缩小" @click="zoomOut"><Icon name="zoom-out" /></button>
-        <span class="zoom-percent">{{ zoomPercent }}</span>
-        <button class="tool-btn" title="放大" @click="zoomIn"><Icon name="zoom-in" /></button>
+      <div class="mx-1 h-[22px] w-px bg-border"></div>
+      <div class="flex items-center gap-1">
+        <Button variant="ghost" size="sm" class="h-[30px] rounded-md px-2.5 text-xs" title="缩小" @click="zoomOut"><Icon name="zoom-out" /></Button>
+        <span class="min-w-[46px] text-center text-xs font-semibold text-foreground tabular-nums">{{ zoomPercent }}</span>
+        <Button variant="ghost" size="sm" class="h-[30px] rounded-md px-2.5 text-xs" title="放大" @click="zoomIn"><Icon name="zoom-in" /></Button>
       </div>
-      <div class="tool-separator"></div>
-      <button class="tool-btn" @click="fitToWidth"><Icon name="maximize" /><span>适应宽度</span></button>
-      <button class="tool-btn" @click="applyZoom(1.0)"><Icon name="scan" /><span>1:1</span></button>
+      <div class="mx-1 h-[22px] w-px bg-border"></div>
+      <Button variant="ghost" size="sm" class="h-[30px] rounded-md px-2.5 text-xs" @click="fitToWidth"><Icon name="maximize" /><span>适应宽度</span></Button>
+      <Button variant="ghost" size="sm" class="h-[30px] rounded-md px-2.5 text-xs" @click="applyZoom(1.0)"><Icon name="scan" /><span>1:1</span></Button>
     </div>
 
-    <!-- 属性面板 -->
-    <div class="props-panel" id="propsPanel" v-show="propsVisible">
-      <div class="props-header">
-        <h3 class="props-title"><Icon name="sliders" /> 控件属性</h3>
-        <button class="icon-btn" title="关闭属性面板" @click="propsVisible = false"><Icon name="x" /></button>
+    <!-- 控件列表面板 -->
+    <div
+      id="controlListPanel"
+      class="draggable-panel absolute z-150 min-w-[300px] max-w-[360px] overflow-hidden rounded-xl border border-border bg-card shadow-lg"
+      v-show="controlListVisible"
+      :style="{ left: panelPos.controlList.left + 'px', top: panelPos.controlList.top + 'px' }"
+    >
+      <div class="flex cursor-grab items-center justify-between border-b border-border bg-muted p-2.5 select-none active:cursor-grabbing" @mousedown="startPanelDrag($event, 'controlList')">
+        <span class="flex items-center gap-2 text-sm font-semibold text-foreground"><Icon name="list" /> 控件列表</span>
+        <Button variant="ghost" size="icon-sm" class="panel-close" title="关闭" @click="controlListVisible = false"><Icon name="x" /></Button>
       </div>
-      <div class="prop-section">
-        <h4 class="prop-section-title">基础</h4>
-        <label class="prop-field">
-          <span>映射 ID（后端关联 Key）</span>
-          <input type="text" id="propId" placeholder="例如: user_name" v-model="propsState.id" />
-        </label>
-        <label class="prop-field">
-          <span>字段标签（提示文本）</span>
-          <input type="text" id="propLabel" placeholder="例如: 甲方签名处" v-model="propsState.label" />
-        </label>
-      </div>
-      <div v-if="showTextProps" class="prop-section" id="textGroup">
-        <h4 class="prop-section-title">文本样式</h4>
-        <label class="prop-field">
-          <span>字体大小 (px)</span>
-          <input type="number" id="propFontSize" v-model.number="propsState.fontSize" />
-        </label>
-        <label class="prop-field">
-          <span>预设字体</span>
-          <select id="propFontFamily" v-model="propsState.fontFamilyId">
-            <option v-for="opt in allFontOptions" :key="opt.value" :value="opt.value">{{ opt.text }}</option>
-          </select>
-        </label>
-        <label class="prop-field" id="previewTextGroup">
-          <span>预览显示文本</span>
-          <input type="text" id="propPreviewText" placeholder="在画布上显示的占位文字" v-model="propsState.previewText" />
-        </label>
-      </div>
-      <div v-else class="prop-section" id="checkGroup">
-        <h4 class="prop-section-title">方框</h4>
-        <label class="prop-field">
-          <span>方框尺寸</span>
-          <input type="number" id="propCheckSize" v-model.number="propsState.checkSize" />
-        </label>
-      </div>
-      <button class="delete-control-btn" @click="deleteSelected"><Icon name="trash" /> 彻底移除控件</button>
-      <div class="props-hint"><Icon name="alert" /> 必填、默认值、校验规则请在「规则管理」中配置</div>
-    </div>
-  </div>
-
-  <!-- 控件列表面板 -->
-  <div
-    id="controlListPanel"
-    class="draggable-panel"
-    v-show="controlListVisible"
-    :style="{ left: panelPos.controlList.left + 'px', top: panelPos.controlList.top + 'px' }"
-  >
-    <div class="panel-header" @mousedown="startPanelDrag($event, 'controlList')">
-      <span class="panel-title"><Icon name="list" /> 控件列表</span>
-      <button class="panel-close" title="关闭" @click="controlListVisible = false"><Icon name="x" /></button>
-    </div>
-    <div class="panel-content">
-      <div class="control-list">
-        <div v-if="controlsList.length === 0" class="panel-empty">暂无控件，请先添加</div>
-        <div v-for="ctrl in controlsList" :key="ctrl.id" class="control-item">
-          <div class="control-info">
-            <span class="control-type">{{ ctrl.customType === 'textbox' ? '文本框' : '复选框' }}</span>
-            <span class="control-label">{{ ctrl.label }}<span v-if="ctrl.required" class="required-mark">必填</span></span>
-            <span class="control-id">{{ ctrl.id }}</span>
+      <div class="max-h-[380px] overflow-y-auto p-2">
+        <div v-if="controlsList.length === 0" class="p-4 text-center text-xs text-muted-foreground">暂无控件，请先添加</div>
+        <div v-for="ctrl in controlsList" :key="ctrl.id" class="flex items-center justify-between gap-2 rounded-lg p-2 transition-colors hover:bg-muted">
+          <div class="flex min-w-0 flex-col gap-0.5">
+            <span class="self-start rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">{{ ctrl.customType === 'textbox' ? '文本框' : '复选框' }}</span>
+            <span class="max-w-[200px] truncate text-sm font-medium text-foreground">{{ ctrl.label }}<span v-if="ctrl.required" class="ml-1.5 rounded bg-destructive/10 px-1 text-[10px] text-destructive">必填</span></span>
+            <span class="font-mono text-[11px] text-muted-foreground">{{ ctrl.id }}</span>
           </div>
-          <div class="control-actions">
-            <button class="icon-btn" title="选中并聚焦" @click="selectControlFromList(ctrl.id)"><Icon name="eye" /></button>
-            <button class="icon-btn danger" title="删除" @click="deleteControlFromList(ctrl.id)"><Icon name="trash" /></button>
+          <div class="flex shrink-0 items-center gap-1">
+            <Button variant="ghost" size="icon-sm" title="选中并聚焦" @click="selectControlFromList(ctrl.id)"><Icon name="eye" /></Button>
+            <Button variant="ghost" size="icon-sm" class="text-muted-foreground hover:bg-destructive/10 hover:text-destructive" title="删除" @click="deleteControlFromList(ctrl.id)"><Icon name="trash" /></Button>
           </div>
         </div>
       </div>
     </div>
-  </div>
 
-  <!-- 规则管理面板 -->
-  <div
-    id="rulesPanel"
-    class="draggable-panel"
-    v-show="rulesPanelVisible"
-    :style="{ left: panelPos.rules.left + 'px', top: panelPos.rules.top + 'px' }"
-  >
-    <div class="panel-header" @mousedown="startPanelDrag($event, 'rules')">
-      <span class="panel-title"><Icon name="sliders" /> 规则管理</span>
-      <button class="panel-close" title="关闭" @click="rulesPanelVisible = false"><Icon name="x" /></button>
-    </div>
-    <div class="panel-content">
-      <div class="rules-list">
-        <div v-if="rules.length === 0" class="panel-empty">暂无规则，点击下方按钮添加</div>
-        <div v-for="rule in rules" :key="rule.id" class="rule-card">
-          <div class="rule-name">{{ rule.name || rule.type }}</div>
-          <div class="rule-desc">{{ getRuleDescription(rule) }}</div>
-          <div class="rule-actions">
-            <button class="icon-btn" title="编辑" @click="openRuleModal(rule.id)"><Icon name="pencil" /></button>
-            <button class="icon-btn danger" title="删除" @click="deleteRule(rule.id)"><Icon name="trash" /></button>
+    <!-- 规则管理面板 -->
+    <div
+      id="rulesPanel"
+      class="draggable-panel absolute z-150 min-w-[300px] max-w-[360px] overflow-hidden rounded-xl border border-border bg-card shadow-lg"
+      v-show="rulesPanelVisible"
+      :style="{ left: panelPos.rules.left + 'px', top: panelPos.rules.top + 'px' }"
+    >
+      <div class="flex cursor-grab items-center justify-between border-b border-border bg-muted p-2.5 select-none active:cursor-grabbing" @mousedown="startPanelDrag($event, 'rules')">
+        <span class="flex items-center gap-2 text-sm font-semibold text-foreground"><Icon name="sliders" /> 规则管理</span>
+        <Button variant="ghost" size="icon-sm" class="panel-close" title="关闭" @click="rulesPanelVisible = false"><Icon name="x" /></Button>
+      </div>
+      <div class="max-h-[380px] overflow-y-auto p-2">
+        <div v-if="rules.length === 0" class="p-4 text-center text-xs text-muted-foreground">暂无规则，点击下方按钮添加</div>
+        <div v-for="rule in rules" :key="rule.id" class="relative mb-2 rounded-lg border border-border p-2.5 transition-colors hover:border-primary hover:bg-primary/10">
+          <div class="mb-0.5 text-sm font-semibold text-foreground">{{ rule.name || rule.type }}</div>
+          <p class="pr-15 text-xs text-muted-foreground">{{ getRuleDescription(rule) }}</p>
+          <div class="absolute top-2 right-2 flex gap-1">
+            <Button variant="ghost" size="icon-sm" title="编辑" @click="openRuleModal(rule.id)"><Icon name="pencil" /></Button>
+            <Button variant="ghost" size="icon-sm" class="text-muted-foreground hover:bg-destructive/10 hover:text-destructive" title="删除" @click="deleteRule(rule.id)"><Icon name="trash" /></Button>
           </div>
         </div>
+        <Button variant="outline" class="w-full border-dashed border-primary text-primary hover:bg-primary/10 hover:text-primary" @click="openRuleModal()"><Icon name="plus" /> 添加规则</Button>
       </div>
-      <button class="add-rule-btn" @click="openRuleModal()"><Icon name="plus" /> 添加规则</button>
     </div>
-  </div>
 
-  <!-- 规则编辑模态框 -->
-  <div v-if="ruleModalOpen" id="ruleModal" class="modal" @click.self="closeRuleModal">
-    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="ruleModalTitle">
-      <div class="modal-header">
-        <h3 id="ruleModalTitle">{{ ruleModalTitle }}</h3>
-        <button class="icon-btn" title="关闭" @click="closeRuleModal"><Icon name="x" /></button>
-      </div>
-      <form @submit.prevent="saveRule">
-        <div class="modal-body">
-          <div class="form-group">
-            <label>规则类型</label>
-            <select v-model="ruleForm.type" required @change="onRuleTypeChange">
-              <option value="required">必填规则</option>
-              <option value="default_value">默认值规则</option>
-              <option value="validation">校验规则</option>
-              <option value="mutual_exclusion">互斥规则（一组控件互斥）</option>
-              <option value="group_exclusion">组互斥规则（多组互斥）</option>
-              <option value="trigger">触发规则（条件触发动作）</option>
-              <option value="value_sync">值同步规则</option>
-              <option value="arithmetic">算术规则</option>
-              <option value="auto_fill">自动填充规则</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>规则名称（可选）</label>
-            <input type="text" v-model="ruleForm.name" placeholder="例如：姓名必填、默认勾选同意" />
-          </div>
-
-          <div v-if="controlsList.length === 0 && ruleForm.type !== 'auto_fill'" class="warning">
-            请先添加至少一个控件
-          </div>
-
-        <template v-else>
-          <!-- 必填规则 -->
-          <div v-if="ruleForm.type === 'required'" class="form-group">
-            <label>目标控件 (设为必填)</label>
-            <select v-model="ruleForm.requiredTarget" class="full-width">
-              <option v-for="c in controlsList" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
-            </select>
-          </div>
-
-          <!-- 默认值规则 -->
-          <div v-else-if="ruleForm.type === 'default_value'">
-            <div class="form-group">
-              <label>目标控件</label>
-              <select v-model="ruleForm.defaultTarget" class="full-width">
-                <option v-for="c in controlsList" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
+    <!-- 规则编辑模态框 -->
+    <div v-if="ruleModalOpen" id="ruleModal" class="fixed inset-0 z-200 flex items-center justify-center bg-slate-950/55" @click.self="closeRuleModal">
+      <div class="flex max-h-[82vh] w-[520px] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-2xl bg-card shadow-xl" role="dialog" aria-modal="true" aria-labelledby="ruleModalTitle">
+        <div class="flex items-center justify-between border-b border-border px-4.5 py-3.5">
+          <h3 id="ruleModalTitle" class="m-0 text-[15px] font-bold text-foreground">{{ ruleModalTitle }}</h3>
+          <Button variant="ghost" size="icon-sm" title="关闭" @click="closeRuleModal"><Icon name="x" /></Button>
+        </div>
+        <form @submit.prevent="saveRule">
+          <div class="flex flex-col gap-3 overflow-y-auto px-4.5 py-4">
+            <div class="flex flex-col gap-1.5">
+              <label class="text-xs font-medium text-foreground">规则类型</label>
+              <select v-model="ruleForm.type" required @change="onRuleTypeChange" class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
+                <option value="required">必填规则</option>
+                <option value="default_value">默认值规则</option>
+                <option value="validation">校验规则</option>
+                <option value="mutual_exclusion">互斥规则（一组控件互斥）</option>
+                <option value="group_exclusion">组互斥规则（多组互斥）</option>
+                <option value="trigger">触发规则（条件触发动作）</option>
+                <option value="value_sync">值同步规则</option>
+                <option value="arithmetic">算术规则</option>
+                <option value="auto_fill">自动填充规则</option>
               </select>
             </div>
-            <div class="form-group">
-              <label>默认值</label>
-              <select v-if="defaultTargetType === 'checkbox'" v-model="ruleForm.defaultCheckbox" class="full-width">
-                <option value="true">勾选</option>
-                <option value="false">未勾选</option>
-              </select>
-              <input v-else type="text" v-model="ruleForm.defaultText" class="full-width" placeholder="默认文本" />
+            <div class="flex flex-col gap-1.5">
+              <label class="text-xs font-medium text-foreground">规则名称（可选）</label>
+              <Input type="text" v-model="ruleForm.name" placeholder="例如：姓名必填、默认勾选同意" class="h-9" />
             </div>
-          </div>
 
-          <!-- 校验规则 -->
-          <div v-else-if="ruleForm.type === 'validation'">
-            <div class="form-group">
-              <label>目标控件 (文本框)</label>
-              <select v-model="ruleForm.validationTarget" class="full-width">
-                <option v-for="c in textControls" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
-              </select>
+            <div v-if="controlsList.length === 0 && ruleForm.type !== 'auto_fill'" class="rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">
+              请先添加至少一个控件
             </div>
-            <div class="form-group">
-              <label>校验类型</label>
-              <select v-model="ruleForm.validationType" class="full-width">
-                <option value="text">无特殊校验</option>
-                <option value="number">数字</option>
-                <option value="phone">手机号</option>
-                <option value="idcard">身份证</option>
-                <option value="regex">自定义正则</option>
-              </select>
-            </div>
-            <div class="form-group"><label>最小长度</label><input type="number" v-model="ruleForm.minLength" class="full-width" /></div>
-            <div class="form-group"><label>最大长度</label><input type="number" v-model="ruleForm.maxLength" class="full-width" /></div>
-            <div v-if="ruleForm.validationType === 'regex'" class="form-group"><label>正则表达式</label><input type="text" v-model="ruleForm.pattern" class="full-width" /></div>
-          </div>
 
-          <!-- 互斥规则 -->
-          <div v-else-if="ruleForm.type === 'mutual_exclusion'" class="form-group">
-            <label>互斥控件组 (勾选需要互斥的控件，至少选2个)</label>
-            <div class="checkbox-group">
-              <label v-for="c in controlsList" :key="c.id" class="checkbox-item">
-                <input type="checkbox" :value="c.id" v-model="ruleForm.mutexTargets" />
-                <span>{{ c.label || c.id }} ({{ c.id }})</span>
-              </label>
-            </div>
-          </div>
-
-          <!-- 组互斥规则 -->
-          <div v-else-if="ruleForm.type === 'group_exclusion'">
-            <div v-for="(group, idx) in ruleForm.groups" :key="idx" class="group-item">
-              <div class="group-header">
-                <strong>组 {{ idx + 1 }}</strong>
-                <button type="button" class="icon-btn danger" title="删除该组" @click="removeRuleGroup(idx)"><Icon name="x" /></button>
+            <template v-else>
+              <!-- 必填规则 -->
+              <div v-if="ruleForm.type === 'required'" class="flex flex-col gap-1.5">
+                <label class="text-xs font-medium text-foreground">目标控件 (设为必填)</label>
+                <select v-model="ruleForm.requiredTarget" class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
+                  <option v-for="c in controlsList" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
+                </select>
               </div>
-              <div class="group-checkboxes">
-                <label v-for="c in controlsList" :key="c.id" class="checkbox-item">
-                  <input type="checkbox" :value="c.id" v-model="ruleForm.groups[idx]" />
-                  <span>{{ c.label || c.id }} ({{ c.id }})</span>
-                </label>
+
+              <!-- 默认值规则 -->
+              <template v-else-if="ruleForm.type === 'default_value'">
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-medium text-foreground">目标控件</label>
+                  <select v-model="ruleForm.defaultTarget" class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
+                    <option v-for="c in controlsList" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
+                  </select>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-medium text-foreground">默认值</label>
+                  <select v-if="defaultTargetType === 'checkbox'" v-model="ruleForm.defaultCheckbox" class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
+                    <option value="true">勾选</option>
+                    <option value="false">未勾选</option>
+                  </select>
+                  <Input v-else type="text" v-model="ruleForm.defaultText" class="h-9" placeholder="默认文本" />
+                </div>
+              </template>
+
+              <!-- 校验规则 -->
+              <template v-else-if="ruleForm.type === 'validation'">
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-medium text-foreground">目标控件 (文本框)</label>
+                  <select v-model="ruleForm.validationTarget" class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
+                    <option v-for="c in textControls" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
+                  </select>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-medium text-foreground">校验类型</label>
+                  <select v-model="ruleForm.validationType" class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
+                    <option value="text">无特殊校验</option>
+                    <option value="number">数字</option>
+                    <option value="phone">手机号</option>
+                    <option value="idcard">身份证</option>
+                    <option value="regex">自定义正则</option>
+                  </select>
+                </div>
+                <div class="flex flex-col gap-1.5"><label class="text-xs font-medium text-foreground">最小长度</label><Input type="number" v-model="ruleForm.minLength" class="h-9" /></div>
+                <div class="flex flex-col gap-1.5"><label class="text-xs font-medium text-foreground">最大长度</label><Input type="number" v-model="ruleForm.maxLength" class="h-9" /></div>
+                <div v-if="ruleForm.validationType === 'regex'" class="flex flex-col gap-1.5"><label class="text-xs font-medium text-foreground">正则表达式</label><Input type="text" v-model="ruleForm.pattern" class="h-9" /></div>
+              </template>
+
+              <!-- 互斥规则 -->
+              <div v-else-if="ruleForm.type === 'mutual_exclusion'" class="flex flex-col gap-1.5">
+                <label class="text-xs font-medium text-foreground">互斥控件组 (勾选需要互斥的控件，至少选2个)</label>
+                <div class="flex flex-col gap-1.5 rounded-lg bg-muted p-2.5">
+                  <label v-for="c in controlsList" :key="c.id" class="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+                    <input type="checkbox" :value="c.id" v-model="ruleForm.mutexTargets" class="h-4 w-4 accent-primary" />
+                    <span>{{ c.label || c.id }} ({{ c.id }})</span>
+                  </label>
+                </div>
               </div>
-            </div>
-            <button type="button" class="add-group-btn" @click="ruleForm.groups.push([])"><Icon name="plus" /> 添加组</button>
-          </div>
 
-          <!-- 触发规则 -->
-          <div v-else-if="ruleForm.type === 'trigger'">
-            <div class="form-group">
-              <label>源控件</label>
-              <select v-model="ruleForm.triggerSource" class="full-width">
-                <option v-for="c in controlsList" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>条件</label>
-              <select v-model="ruleForm.triggerCondition" class="full-width">
-                <option value="checked">复选框勾选时</option>
-                <option value="notEmpty">文本框内容非空时</option>
-                <option value="valueEqual">值等于</option>
-              </select>
-              <div v-if="ruleForm.triggerCondition === 'valueEqual'" style="margin-top:8px">
-                <label>比较值</label>
-                <input type="text" v-model="ruleForm.triggerValue" class="full-width" />
+              <!-- 组互斥规则 -->
+              <div v-else-if="ruleForm.type === 'group_exclusion'">
+                <div v-for="(group, idx) in ruleForm.groups" :key="idx" class="rounded-[10px] border border-border bg-muted p-2.5">
+                  <div class="mb-2 flex items-center justify-between">
+                    <strong class="text-xs text-foreground">组 {{ idx + 1 }}</strong>
+                    <Button type="button" variant="ghost" size="icon-xs" class="text-muted-foreground hover:bg-destructive/10 hover:text-destructive" title="删除该组" @click="removeRuleGroup(idx)"><Icon name="x" /></Button>
+                  </div>
+                  <div class="flex flex-col gap-1.5">
+                    <label v-for="c in controlsList" :key="c.id" class="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+                      <input type="checkbox" :value="c.id" v-model="ruleForm.groups[idx]" class="h-4 w-4 accent-primary" />
+                      <span>{{ c.label || c.id }} ({{ c.id }})</span>
+                    </label>
+                  </div>
+                </div>
+                <Button type="button" variant="outline" size="sm" class="mt-2 w-full border-dashed border-primary text-primary hover:bg-primary/10 hover:text-primary" @click="ruleForm.groups.push([])"><Icon name="plus" /> 添加组</Button>
               </div>
-            </div>
-            <div class="form-group">
-              <label>动作</label>
-              <select v-model="ruleForm.triggerAction" class="full-width">
-                <option value="show">显示目标控件</option>
-                <option value="hide">隐藏目标控件</option>
-                <option value="enable">启用目标控件</option>
-                <option value="disable">禁用目标控件</option>
-                <option value="clear">清空目标控件值</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>目标控件</label>
-              <select v-model="ruleForm.triggerTarget" class="full-width">
-                <option v-for="c in controlsList" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
-              </select>
-            </div>
+
+              <!-- 触发规则 -->
+              <template v-else-if="ruleForm.type === 'trigger'">
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-medium text-foreground">源控件</label>
+                  <select v-model="ruleForm.triggerSource" class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
+                    <option v-for="c in controlsList" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
+                  </select>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-medium text-foreground">条件</label>
+                  <select v-model="ruleForm.triggerCondition" class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
+                    <option value="checked">复选框勾选时</option>
+                    <option value="notEmpty">文本框内容非空时</option>
+                    <option value="valueEqual">值等于</option>
+                  </select>
+                  <div v-if="ruleForm.triggerCondition === 'valueEqual'" class="flex flex-col gap-1.5">
+                    <label class="text-xs font-medium text-foreground">比较值</label>
+                    <Input type="text" v-model="ruleForm.triggerValue" class="h-9" />
+                  </div>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-medium text-foreground">动作</label>
+                  <select v-model="ruleForm.triggerAction" class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
+                    <option value="show">显示目标控件</option>
+                    <option value="hide">隐藏目标控件</option>
+                    <option value="enable">启用目标控件</option>
+                    <option value="disable">禁用目标控件</option>
+                    <option value="clear">清空目标控件值</option>
+                  </select>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-medium text-foreground">目标控件</label>
+                  <select v-model="ruleForm.triggerTarget" class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
+                    <option v-for="c in controlsList" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
+                  </select>
+                </div>
+              </template>
+
+              <!-- 值同步规则 -->
+              <template v-else-if="ruleForm.type === 'value_sync'">
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-medium text-foreground">源控件</label>
+                  <select v-model="ruleForm.syncSource" class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
+                    <option v-for="c in controlsList" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
+                  </select>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-medium text-foreground">目标控件</label>
+                  <select v-model="ruleForm.syncTarget" class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
+                    <option v-for="c in controlsList" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
+                  </select>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-medium text-foreground">方向</label>
+                  <select v-model="ruleForm.syncDirection" class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
+                    <option value="one_way">单向（源→目标）</option>
+                    <option value="two_way">双向（互相同步）</option>
+                  </select>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-medium text-foreground">变换表达式</label>
+                  <select v-model="ruleForm.syncTransform" class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
+                    <option value="">无变换</option>
+                    <option value="add(1)">加 1</option>
+                    <option value="add(0.01)">加 0.01</option>
+                    <option value="multiply(1.1)">乘以 1.1</option>
+                    <option value="multiply(0.9)">乘以 0.9</option>
+                    <option value="custom">自定义表达式</option>
+                  </select>
+                  <Input
+                    v-if="ruleForm.syncTransform === 'custom'"
+                    type="text"
+                    v-model="ruleForm.syncTransformCustom"
+                    placeholder="例如: multiply(2) 或 add(5)"
+                    class="h-9"
+                  />
+                </div>
+              </template>
+
+              <!-- 算术规则 -->
+              <template v-else-if="ruleForm.type === 'arithmetic'">
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-medium text-foreground">源控件</label>
+                  <select v-model="ruleForm.arithSource" class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
+                    <option v-for="c in controlsList" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
+                  </select>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-medium text-foreground">运算</label>
+                  <select v-model="ruleForm.arithOperation" class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
+                    <option value="add">加</option>
+                    <option value="sub">减</option>
+                    <option value="mul">乘</option>
+                    <option value="div">除</option>
+                  </select>
+                </div>
+                <div class="flex flex-col gap-1.5"><label class="text-xs font-medium text-foreground">操作数</label><Input type="number" step="any" v-model="ruleForm.arithOperand" class="h-9" /></div>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-medium text-foreground">目标控件</label>
+                  <select v-model="ruleForm.arithTarget" class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
+                    <option v-for="c in controlsList" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
+                  </select>
+                </div>
+              </template>
+
+              <!-- 自动填充规则 -->
+              <template v-else-if="ruleForm.type === 'auto_fill'">
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-medium text-foreground">目标控件</label>
+                  <select v-model="ruleForm.fillTarget" class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
+                    <option v-for="c in controlsList" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
+                  </select>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-medium text-foreground">填充源</label>
+                  <select v-model="ruleForm.fillSource" class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
+                    <option value="system.date">当前日期</option>
+                    <option value="system.time">当前时间</option>
+                    <option value="system.datetime">当前日期时间</option>
+                    <option value="system.year">当前年份</option>
+                    <option value="system.month">当前月份</option>
+                    <option value="system.day">当前日期（日）</option>
+                  </select>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-medium text-foreground">格式</label>
+                  <select v-model="ruleForm.fillFormat" class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
+                    <option value="YYYY-MM-DD">YYYY-MM-DD (2025-01-01)</option>
+                    <option value="YYYY年MM月DD日">YYYY年MM月DD日 (2025年01月01日)</option>
+                    <option value="HH:mm:ss">HH:mm:ss (14:30:00)</option>
+                    <option value="YYYY-MM-DD HH:mm:ss">完整日期时间</option>
+                    <option value="MM/DD/YYYY">MM/DD/YYYY (01/01/2025)</option>
+                  </select>
+                </div>
+              </template>
+            </template>
           </div>
 
-          <!-- 值同步规则 -->
-          <div v-else-if="ruleForm.type === 'value_sync'">
-            <div class="form-group">
-              <label>源控件</label>
-              <select v-model="ruleForm.syncSource" class="full-width">
-                <option v-for="c in controlsList" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>目标控件</label>
-              <select v-model="ruleForm.syncTarget" class="full-width">
-                <option v-for="c in controlsList" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>方向</label>
-              <select v-model="ruleForm.syncDirection" class="full-width">
-                <option value="one_way">单向（源→目标）</option>
-                <option value="two_way">双向（互相同步）</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>变换表达式</label>
-              <select v-model="ruleForm.syncTransform" class="full-width">
-                <option value="">无变换</option>
-                <option value="add(1)">加 1</option>
-                <option value="add(0.01)">加 0.01</option>
-                <option value="multiply(1.1)">乘以 1.1</option>
-                <option value="multiply(0.9)">乘以 0.9</option>
-                <option value="custom">自定义表达式</option>
-              </select>
-              <input
-                v-if="ruleForm.syncTransform === 'custom'"
-                type="text"
-                v-model="ruleForm.syncTransformCustom"
-                placeholder="例如: multiply(2) 或 add(5)"
-                class="full-width"
-                style="margin-top:8px"
-              />
-            </div>
+          <div class="flex justify-end gap-2.5 border-t border-border px-4.5 py-3">
+            <Button type="button" variant="outline" @click="closeRuleModal">取消</Button>
+            <Button type="submit">保存</Button>
           </div>
-
-          <!-- 算术规则 -->
-          <div v-else-if="ruleForm.type === 'arithmetic'">
-            <div class="form-group">
-              <label>源控件</label>
-              <select v-model="ruleForm.arithSource" class="full-width">
-                <option v-for="c in controlsList" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>运算</label>
-              <select v-model="ruleForm.arithOperation" class="full-width">
-                <option value="add">加</option>
-                <option value="sub">减</option>
-                <option value="mul">乘</option>
-                <option value="div">除</option>
-              </select>
-            </div>
-            <div class="form-group"><label>操作数</label><input type="number" step="any" v-model="ruleForm.arithOperand" class="full-width" /></div>
-            <div class="form-group">
-              <label>目标控件</label>
-              <select v-model="ruleForm.arithTarget" class="full-width">
-                <option v-for="c in controlsList" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- 自动填充规则 -->
-          <div v-else-if="ruleForm.type === 'auto_fill'">
-            <div class="form-group">
-              <label>目标控件</label>
-              <select v-model="ruleForm.fillTarget" class="full-width">
-                <option v-for="c in controlsList" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>填充源</label>
-              <select v-model="ruleForm.fillSource" class="full-width">
-                <option value="system.date">当前日期</option>
-                <option value="system.time">当前时间</option>
-                <option value="system.datetime">当前日期时间</option>
-                <option value="system.year">当前年份</option>
-                <option value="system.month">当前月份</option>
-                <option value="system.day">当前日期（日）</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>格式</label>
-              <select v-model="ruleForm.fillFormat" class="full-width">
-                <option value="YYYY-MM-DD">YYYY-MM-DD (2025-01-01)</option>
-                <option value="YYYY年MM月DD日">YYYY年MM月DD日 (2025年01月01日)</option>
-                <option value="HH:mm:ss">HH:mm:ss (14:30:00)</option>
-                <option value="YYYY-MM-DD HH:mm:ss">完整日期时间</option>
-                <option value="MM/DD/YYYY">MM/DD/YYYY (01/01/2025)</option>
-              </select>
-            </div>
-          </div>
-        </template>
-        </div>
-
-        <div class="form-actions">
-          <button type="button" class="btn-secondary" @click="closeRuleModal">取消</button>
-          <button type="submit" class="btn-primary">保存</button>
-        </div>
-      </form>
+        </form>
+      </div>
     </div>
   </div>
 </template>
@@ -459,7 +473,9 @@ import { useRoute, useRouter } from 'vue-router'
 import { fabric } from 'fabric'
 import { api } from '@/api'
 import Icon from '@/components/Icon.vue'
-import Toast from '@/components/Toast.vue'
+import SiteNav from '@/components/SiteNav.vue'
+import UserMenu from '@/components/UserMenu.vue'
+import { useHideOnScroll } from '@/composables/useHideOnScroll'
 import { useToast } from '@/composables/useToast'
 import type { Rule as TemplateRule, Template } from '@/types'
 import {
@@ -474,7 +490,10 @@ import {
   validateEditorText,
   type EditorControlObject,
 } from '@/engine/editorCanvas'
-import '../styles/admin_editor.css'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
+import { Badge } from '@/components/ui/badge'
 
 const route = useRoute()
 const router = useRouter()
@@ -495,8 +514,12 @@ interface ControlListItem {
 
 const canvasEl = ref<HTMLCanvasElement | null>(null)
 const scrollContainer = ref<HTMLElement | null>(null)
+const navWrapEl = ref<HTMLElement | null>(null)
+const toolbarEl = ref<HTMLElement | null>(null)
 let canvas: fabric.Canvas | null = null
 let selectedObj: EditorControlObject | null = null
+
+useHideOnScroll(scrollContainer, navWrapEl, 8, toolbarEl)
 
 const builtinFonts = [{ id: 'Arial', name: '系统默认 (Arial)' }]
 const fontList = ref<{ id: string; display_name: string }[]>([])
@@ -587,10 +610,46 @@ const ruleForm = reactive({
 
 const { showToast } = useToast()
 
-const allFontOptions = computed(() => [
-  ...fontList.value.map(f => ({ value: f.id, text: f.display_name })),
-  ...builtinFonts.map(f => ({ value: f.id, text: f.name })),
+interface FontOption {
+  value: string
+  text: string
+  fontCss: string
+}
+
+const allFontOptions = computed<FontOption[]>(() => [
+  ...fontList.value.map(f => ({ value: f.id, text: f.display_name, fontCss: f.display_name })),
+  ...builtinFonts.map(f => ({ value: f.id, text: f.name, fontCss: f.id })),
 ])
+
+const fontSelectRef = ref<HTMLElement | null>(null)
+const fontDropdownOpen = ref(false)
+const fontDropdownPos = ref({ top: 0, left: 0, width: 0 })
+
+const currentFontOpt = computed(() =>
+  allFontOptions.value.find(o => o.value === propsState.fontFamilyId) || null,
+)
+
+function toggleFontDropdown() {
+  if (fontDropdownOpen.value) {
+    fontDropdownOpen.value = false
+    return
+  }
+  const el = fontSelectRef.value
+  if (!el) return
+  const rect = el.getBoundingClientRect()
+  fontDropdownPos.value = { top: rect.bottom + 4, left: rect.left, width: rect.width }
+  fontDropdownOpen.value = true
+}
+
+function selectFontOption(opt: FontOption) {
+  propsState.fontFamilyId = opt.value
+  fontDropdownOpen.value = false
+}
+
+function onFontDocMousedown(e: MouseEvent) {
+  const target = e.target as HTMLElement
+  if (!target.closest('.font-select')) fontDropdownOpen.value = false
+}
 
 const textControls = computed(() => controlsList.value.filter(c => c.customType === 'textbox'))
 
@@ -741,6 +800,10 @@ function onTextChanged(e: fabric.IEvent) {
 
 function onKeyDown(e: KeyboardEvent) {
   if (e.code === 'Space') isSpacePressed.value = true
+  if (e.key === 'Escape' && fontDropdownOpen.value) {
+    fontDropdownOpen.value = false
+    return
+  }
   if (e.key === 'Escape' && ruleModalOpen.value) {
     closeRuleModal()
     return
@@ -820,6 +883,7 @@ function showProps(obj: fabric.Object) {
 function hideProps() {
   propsVisible.value = false
   selectedObj = null
+  fontDropdownOpen.value = false
 }
 
 watch(propsState, () => {
@@ -1475,6 +1539,7 @@ onMounted(() => {
   window.addEventListener('keyup', onKeyUp)
   window.addEventListener('mousemove', onWindowMouseMove)
   window.addEventListener('mouseup', onWindowMouseUp)
+  document.addEventListener('mousedown', onFontDocMousedown)
   init()
 })
 
@@ -1483,6 +1548,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('keyup', onKeyUp)
   window.removeEventListener('mousemove', onWindowMouseMove)
   window.removeEventListener('mouseup', onWindowMouseUp)
+  document.removeEventListener('mousedown', onFontDocMousedown)
   if (canvas) {
     canvas.dispose()
     canvas = null

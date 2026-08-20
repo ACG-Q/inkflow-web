@@ -64,6 +64,20 @@ export interface FontItem {
   created_at?: string
 }
 
+export interface FontBatchItem {
+  id?: number
+  filename?: string
+  display_name?: string
+  original_filename: string
+  reason?: string
+}
+
+export interface FontBatchReport {
+  uploaded: FontBatchItem[]
+  duplicates: FontBatchItem[]
+  failed: FontBatchItem[]
+}
+
 export interface AdminStats {
   template_count: number
   record_count: number

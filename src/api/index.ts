@@ -2,6 +2,7 @@ import type {
   AdminStats,
   ApiResponse,
   Control,
+  FontBatchReport,
   FontItem,
   GoControl,
   GoFont,
@@ -25,6 +26,17 @@ export function getAuthToken(): string | null {
 
 export function clearAuthToken(): void {
   localStorage.removeItem(TOKEN_KEY)
+}
+
+export function hasValidToken(): boolean {
+  const token = getAuthToken()
+  if (!token) return false
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1])) as { exp?: number }
+    return !payload.exp || payload.exp * 1000 > Date.now()
+  } catch {
+    return false
+  }
 }
 
 function redirectToLogin(): void {
@@ -228,6 +240,7 @@ export const api = {
     if (t) localStorage.setItem(TOKEN_KEY, t)
     else localStorage.removeItem(TOKEN_KEY)
   },
+  me: () => request<{ username: string }>('/auth/me'),
 
   listTemplates: () =>
     request<PageData<GoTemplateListItem>>('/templates?page=1&page_size=100').then(
@@ -317,6 +330,11 @@ export const api = {
       display_name: displayName || '字体',
     }))
   },
+  uploadFonts: (files: File[]) => {
+    const fd = new FormData()
+    files.forEach(f => fd.append('files', f))
+    return request<FontBatchReport>('/fonts/batch', { method: 'POST', body: fd })
+  },
   updateFont: (id: number | string, displayName: string) =>
     request<null>(`/fonts/${encodeURIComponent(id)}`, {
       method: 'PUT',
@@ -334,4 +352,8 @@ export const api = {
   getHandwritingSettings: () => request<Record<string, any>>('/settings/handwriting'),
   updateHandwritingSettings: (data: Record<string, any>) =>
     request<null>('/settings/handwriting', { method: 'PUT', body: jsonBody(data) }),
+  getFontBatchLimit: () =>
+    request<{ limit: number }>('/settings/font_batch_limit').then(d => d.limit),
+  updateFontBatchLimit: (limit: number) =>
+    request<null>('/settings/font_batch_limit', { method: 'PUT', body: jsonBody({ limit }) }),
 }

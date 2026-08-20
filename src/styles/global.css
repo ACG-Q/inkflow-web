@@ -1,171 +1,166 @@
-/* ==================== 全局重置与基础 ==================== */
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ==================== shadcn 主题令牌（映射墨流 Inkflow 绿色） ==================== */
+:root {
+  --background: #f8fafc;
+  --foreground: #1e293b;
+  --card: #ffffff;
+  --card-foreground: #1e293b;
+  --popover: #ffffff;
+  --popover-foreground: #1e293b;
+  --primary: #2c5f2d;
+  --primary-foreground: #ffffff;
+  --secondary: #e8f3e8;
+  --secondary-foreground: #2c5f2d;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --accent: #e8f3e8;
+  --accent-foreground: #2c5f2d;
+  --destructive: #d32f2f;
+  --destructive-foreground: #ffffff;
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --ring: #2c5f2d;
+  --chart-1: #2c5f2d;
+  --chart-2: #4c9a4d;
+  --chart-3: #16a34a;
+  --chart-4: #d97706;
+  --chart-5: #d32f2f;
+  --radius: 0.625rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1e293b;
+  --sidebar-primary: #2c5f2d;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e8f3e8;
+  --sidebar-accent-foreground: #2c5f2d;
+  --sidebar-border: #e2e8f0;
+  --sidebar-ring: #2c5f2d;
 }
 
-html {
-    scroll-behavior: smooth;
+.dark {
+  --background: #121212;
+  --foreground: #e2e8f0;
+  --card: #1e1e1e;
+  --card-foreground: #e2e8f0;
+  --popover: #1e1e1e;
+  --popover-foreground: #e2e8f0;
+  --primary: #4c9a4d;
+  --primary-foreground: #ffffff;
+  --secondary: #1f3a20;
+  --secondary-foreground: #e2e8f0;
+  --muted: #2a2a2a;
+  --muted-foreground: #94a3b8;
+  --accent: #1f3a20;
+  --accent-foreground: #e2e8f0;
+  --destructive: #ef5350;
+  --destructive-foreground: #ffffff;
+  --border: #334155;
+  --input: #334155;
+  --ring: #4c9a4d;
+  --chart-1: #4c9a4d;
+  --chart-2: #6fbf71;
+  --chart-3: #4ade80;
+  --chart-4: #fbbf24;
+  --chart-5: #ef5350;
+  --sidebar: #1e1e1e;
+  --sidebar-foreground: #e2e8f0;
+  --sidebar-primary: #4c9a4d;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #1f3a20;
+  --sidebar-accent-foreground: #e2e8f0;
+  --sidebar-border: #334155;
+  --sidebar-ring: #4c9a4d;
 }
 
-body {
-    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-    background: var(--color-bg-page);
-    color: var(--color-text-primary);
-    line-height: 1.5;
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --font-heading: var(--font-sans);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
 }
 
 /* ==================== 滚动条统一样式 ==================== */
 ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
-    background: #f1f1f1;
-    border-radius: 10px;
+  background: #f1f1f1;
+  border-radius: 10px;
 }
 ::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
-    border-radius: 10px;
+  background: #cbd5e1;
+  border-radius: 10px;
 }
 ::-webkit-scrollbar-thumb:hover {
-    background: #94a3b8;
-}
-
-/* ==================== 主题变量（亮色默认） ==================== */
-:root {
-    /* 颜色 - 主色 */
-    --color-primary: #2c5f2d;
-    --color-primary-dark: #1e4620;
-    --color-primary-light: #e8f3e8;
-    --color-danger: #d32f2f;
-    --color-danger-light: #ffebee;
-
-    /* 背景与表面 */
-    --color-bg-page: #f8fafc;
-    --color-bg-card: #ffffff;
-    --color-bg-side: #ffffff;
-    --color-paper: #fefcf0;
-
-    /* 文本颜色 */
-    --color-text-primary: #1e293b;
-    --color-text-secondary: #64748b;
-    --color-text-muted: #94a3b8;
-
-    /* 边框 */
-    --color-border: #e2e8f0;
-
-    /* 阴影 */
-    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-    --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
-    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
-    --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
-
-    /* 圆角 */
-    --radius-md: 0.75rem;
-    --radius-lg: 1rem;
-    --radius-xl: 1.5rem;
-
-    /* 过渡动画 */
-    --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* ==================== 暗色主题（预留） ==================== */
-[data-theme="dark"] {
-    --color-primary: #4c9a4d;
-    --color-primary-dark: #2d6a2e;
-    --color-primary-light: #1f3a20;
-    --color-danger: #ef5350;
-    --color-danger-light: #3e2a2a;
-
-    --color-bg-page: #121212;
-    --color-bg-card: #1e1e1e;
-    --color-bg-side: #1e1e1e;
-    --color-paper: #2a2a2a;
-
-    --color-text-primary: #e2e8f0;
-    --color-text-secondary: #cbd5e1;
-    --color-text-muted: #94a3b8;
-
-    --color-border: #334155;
-
-    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.3);
-    --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.4);
-    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.5);
-    --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.6);
+  background: #94a3b8;
 }
 
 /* ==================== 通用动画 ==================== */
 @keyframes fadeInUp {
-    from {
-        opacity: 0;
-        transform: translateY(8px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes spin {
-    0% {
-        transform: rotate(0deg);
-    }
-    100% {
-        transform: rotate(360deg);
-    }
-}
-
-/* ==================== 基础按钮样式（可选，业务层可覆盖） ==================== */
-.btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    padding: 0.6rem 1.25rem;
-    border-radius: 2rem;
-    font-weight: 600;
-    font-size: 0.875rem;
-    cursor: pointer;
-    transition: var(--transition);
-    border: 1px solid transparent;
-    text-decoration: none;
-}
-
-.btn-primary {
-    background: var(--color-primary);
-    color: white;
-    box-shadow: var(--shadow-sm);
-}
-.btn-primary:hover {
-    background: var(--color-primary-dark);
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-md);
-}
-
-.btn-outline {
-    background: transparent;
-    border-color: var(--color-border);
-    color: var(--color-text-secondary);
-}
-.btn-outline:hover {
-    border-color: var(--color-primary);
-    color: var(--color-primary);
-    background: var(--color-primary-light);
-}
-
-/* ==================== 通用卡片样式 ==================== */
-.card {
-    background: var(--color-bg-card);
-    border-radius: var(--radius-xl);
-    overflow: hidden;
-    box-shadow: var(--shadow-sm);
-    transition: var(--transition);
-    border: 1px solid var(--color-border);
-}
-.card:hover {
-    transform: translateY(-4px);
-    box-shadow: var(--shadow-xl);
-    border-color: var(--color-primary);
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
 }
