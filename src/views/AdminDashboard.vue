@@ -6,29 +6,29 @@
 
     <div v-if="statsLoading" class="mb-9 py-8 text-center text-muted-foreground">正在加载统计数据...</div>
     <div v-else-if="stats" class="mb-9 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        <Card class="flex items-center gap-4 rounded-2xl p-6 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-lg">
-          <div class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors hover:bg-primary/15">
-            <Icon name="file-text" :size="20" />
+        <Card class="group flex flex-col items-center gap-3 rounded-2xl p-6 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-lg">
+          <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary transition-all duration-200 group-hover:bg-primary/20">
+            <Icon name="file-text" :size="22" />
           </div>
-          <div>
+          <div class="text-center">
             <div class="text-3xl leading-tight font-bold text-foreground tabular-nums">{{ stats.template_count }}</div>
             <div class="mt-0.5 text-[13px] tracking-wider text-muted-foreground uppercase">模板总数</div>
           </div>
         </Card>
-        <Card class="flex items-center gap-4 rounded-2xl p-6 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-lg">
-          <div class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors hover:bg-primary/15">
-            <Icon name="list" :size="20" />
+        <Card class="group flex flex-col items-center gap-3 rounded-2xl p-6 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-lg">
+          <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary transition-all duration-200 group-hover:bg-primary/20">
+            <Icon name="list" :size="22" />
           </div>
-          <div>
+          <div class="text-center">
             <div class="text-3xl leading-tight font-bold text-foreground tabular-nums">{{ stats.record_count }}</div>
             <div class="mt-0.5 text-[13px] tracking-wider text-muted-foreground uppercase">签署记录</div>
           </div>
         </Card>
-        <Card class="flex items-center gap-4 rounded-2xl p-6 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-lg">
-          <div class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors hover:bg-primary/15">
-            <Icon name="type" :size="20" />
+        <Card class="group flex flex-col items-center gap-3 rounded-2xl p-6 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-lg">
+          <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary transition-all duration-200 group-hover:bg-primary/20">
+            <Icon name="type" :size="22" />
           </div>
-          <div>
+          <div class="text-center">
             <div class="text-3xl leading-tight font-bold text-foreground tabular-nums">{{ stats.fonts_count }}</div>
             <div class="mt-0.5 text-[13px] tracking-wider text-muted-foreground uppercase">字体数量</div>
           </div>
@@ -39,7 +39,7 @@
     <div class="grid grid-cols-1 items-stretch gap-5 md:grid-cols-2 lg:grid-cols-3">
       <router-link to="/admin/editor">
         <Card class="group relative flex h-full flex-col items-start gap-2 rounded-2xl p-6 shadow-sm transition-all hover:-translate-y-1 hover:border-primary/60 hover:shadow-xl">
-          <div class="mb-1.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary transition-all group-hover:bg-gradient-to-br group-hover:from-primary group-hover:to-chart-2 group-hover:text-white">
+          <div class="mb-1.5 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary transition-all duration-200 group-hover:bg-primary/20">
             <Icon name="pencil" :size="22" />
           </div>
           <div class="text-lg leading-6 font-bold text-foreground">模板编辑器</div>
@@ -51,7 +51,7 @@
       </router-link>
       <router-link to="/admin/fonts">
         <Card class="group relative flex h-full flex-col items-start gap-2 rounded-2xl p-6 shadow-sm transition-all hover:-translate-y-1 hover:border-primary/60 hover:shadow-xl">
-          <div class="mb-1.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary transition-all group-hover:bg-gradient-to-br group-hover:from-primary group-hover:to-chart-2 group-hover:text-white">
+          <div class="mb-1.5 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary transition-all duration-200 group-hover:bg-primary/20">
             <Icon name="type" :size="22" />
           </div>
           <div class="text-lg leading-6 font-bold text-foreground">字体管理器</div>
@@ -63,7 +63,7 @@
       </router-link>
       <router-link to="/admin/records">
         <Card class="group relative flex h-full flex-col items-start gap-2 rounded-2xl p-6 shadow-sm transition-all hover:-translate-y-1 hover:border-primary/60 hover:shadow-xl">
-          <div class="mb-1.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary transition-all group-hover:bg-gradient-to-br group-hover:from-primary group-hover:to-chart-2 group-hover:text-white">
+          <div class="mb-1.5 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary transition-all duration-200 group-hover:bg-primary/20">
             <Icon name="list" :size="22" />
           </div>
           <div class="text-lg leading-6 font-bold text-foreground">签署记录</div>
@@ -75,7 +75,7 @@
       </router-link>
       <router-link to="/admin/settings">
         <Card class="group relative flex h-full flex-col items-start gap-2 rounded-2xl p-6 shadow-sm transition-all hover:-translate-y-1 hover:border-primary/60 hover:shadow-xl">
-          <div class="mb-1.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary transition-all group-hover:bg-gradient-to-br group-hover:from-primary group-hover:to-chart-2 group-hover:text-white">
+          <div class="mb-1.5 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary transition-all duration-200 group-hover:bg-primary/20">
             <Icon name="hand" :size="22" />
           </div>
           <div class="text-lg leading-6 font-bold text-foreground">手写设置</div>
@@ -87,7 +87,7 @@
       </router-link>
       <Card class="group relative flex h-full cursor-pointer flex-col items-start gap-2 rounded-2xl p-6 shadow-sm transition-all hover:-translate-y-1 hover:border-primary/60 hover:shadow-xl"
             @click="triggerImport">
-        <div class="mb-1.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary transition-all group-hover:bg-gradient-to-br group-hover:from-primary group-hover:to-chart-2 group-hover:text-white">
+        <div class="mb-1.5 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary transition-all duration-200 group-hover:bg-primary/20">
           <Icon name="download" :size="22" />
         </div>
         <div class="text-lg leading-6 font-bold text-foreground">导入模板</div>

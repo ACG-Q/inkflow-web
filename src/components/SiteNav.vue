@@ -52,7 +52,7 @@ const navLinks = [
   margin: 0 auto;
   width: 100%;
   padding: 0 1rem;
-  height: 56px;
+  height: 58px;
   display: flex;
   align-items: center;
   gap: 1.5rem;
@@ -69,9 +69,9 @@ const navLinks = [
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
   background: var(--color-primary);
   color: #fff;
 }

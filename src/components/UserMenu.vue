@@ -6,18 +6,18 @@
         class="inline-flex items-center gap-1.5 text-muted-foreground outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         :aria-label="`当前用户 ${username}`"
       >
-        <Avatar>
+        <Avatar class="ring-2 ring-border">
           <AvatarFallback class="bg-primary font-bold text-white">{{ initial }}</AvatarFallback>
         </Avatar>
         <Icon v-if="!compact" name="chevron-down" :size="14" />
       </button>
     </DropdownMenuTrigger>
 
-    <DropdownMenuContent align="end" :side-offset="8" class="min-w-56 p-1.5">
+    <DropdownMenuContent align="end" :side-offset="8" class="min-w-56 p-1.5 shadow-lg">
       <DropdownMenuLabel>
         <div class="flex items-center gap-2.5 px-1 py-1">
           <Avatar>
-            <AvatarFallback class="bg-primary/10 font-bold text-primary">{{ initial }}</AvatarFallback>
+            <AvatarFallback class="bg-primary font-bold text-white">{{ initial }}</AvatarFallback>
           </Avatar>
           <div class="min-w-0">
             <p class="truncate text-sm font-semibold">{{ username }}</p>

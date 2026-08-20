@@ -1,12 +1,12 @@
 <template>
   <div class="editor-root relative flex h-screen flex-col overflow-hidden bg-[#eef2f6]">
-    <!-- 顶级导航（滚动时自动隐藏） -->
-    <div ref="navWrapEl" class="z-100 shrink-0 transition-transform duration-300">
+    <!-- 顶级导航（滚动时自动折叠隐藏，内容区随之增高） -->
+    <div ref="navWrapEl" class="z-100 shrink-0 overflow-hidden transition-all duration-300 ease-out">
       <SiteNav />
     </div>
 
-    <!-- 编辑器工具栏（常驻，导航隐藏时上移补位） -->
-    <div ref="toolbarEl" class="z-90 flex h-14 shrink-0 items-center justify-between border-b border-border bg-card px-4 shadow-[0_1px_4px_rgba(30,41,59,0.04)] transition-transform duration-300">
+    <!-- 编辑器工具栏（常驻，导航折叠时自动上移补位） -->
+    <div class="z-90 flex h-14 shrink-0 items-center justify-between border-b border-border bg-card px-4 shadow-[0_1px_4px_rgba(30,41,59,0.04)]">
       <div class="flex min-w-0 items-center gap-3">
         <Button variant="ghost" size="icon" title="返回列表" @click="router.push('/')"><Icon name="arrow-left" /></Button>
         <div class="flex min-w-0 items-baseline gap-2.5">
@@ -30,9 +30,6 @@
         <div class="flex items-center gap-2 border-l border-border pl-3">
           <Button variant="outline" size="sm" @click="exportTemplate"><Icon name="download" /><span>导出模板</span></Button>
           <Button size="sm" @click="saveTemplate"><Icon name="save" /><span>保存模板</span></Button>
-        </div>
-        <div class="flex items-center gap-2 border-l border-border pl-3">
-          <UserMenu compact />
         </div>
       </div>
     </div>
@@ -474,7 +471,6 @@ import { fabric } from 'fabric'
 import { api } from '@/api'
 import Icon from '@/components/Icon.vue'
 import SiteNav from '@/components/SiteNav.vue'
-import UserMenu from '@/components/UserMenu.vue'
 import { useHideOnScroll } from '@/composables/useHideOnScroll'
 import { useToast } from '@/composables/useToast'
 import type { Rule as TemplateRule, Template } from '@/types'
@@ -515,11 +511,10 @@ interface ControlListItem {
 const canvasEl = ref<HTMLCanvasElement | null>(null)
 const scrollContainer = ref<HTMLElement | null>(null)
 const navWrapEl = ref<HTMLElement | null>(null)
-const toolbarEl = ref<HTMLElement | null>(null)
 let canvas: fabric.Canvas | null = null
 let selectedObj: EditorControlObject | null = null
 
-useHideOnScroll(scrollContainer, navWrapEl, 8, toolbarEl)
+useHideOnScroll(scrollContainer, navWrapEl, 8)
 
 const builtinFonts = [{ id: 'Arial', name: '系统默认 (Arial)' }]
 const fontList = ref<{ id: string; display_name: string }[]>([])

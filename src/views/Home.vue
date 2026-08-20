@@ -1,7 +1,7 @@
 <template>
   <div>
-    <header class="sticky top-0 z-100 border-b bg-card/88 backdrop-blur">
-      <div class="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-3">
+    <header class="sticky top-0 z-100 h-[58px] border-b bg-card/88 backdrop-blur">
+      <div class="mx-auto flex h-full w-full max-w-7xl items-center justify-between gap-4 px-4">
         <router-link to="/" class="inline-flex items-center gap-2 text-foreground no-underline">
           <span class="flex h-9 w-9 items-center justify-center rounded-[10px] bg-primary text-white">
             <Icon name="file-text" :size="20" />

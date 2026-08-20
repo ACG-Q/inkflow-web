@@ -3,23 +3,18 @@ import type { Ref } from 'vue'
 
 export function useHideOnScroll(
   scrollEl: Ref<HTMLElement | null>,
-  targetEl: Ref<HTMLElement | null>,
+  hideEl: Ref<HTMLElement | null>,
   threshold = 8,
-  followEl?: Ref<HTMLElement | null>,
 ) {
   let lastScrollTop = 0
+  let naturalHeight = 0
+  let hidden = false
 
-  function applyHidden(hidden: boolean) {
-    const target = targetEl.value
-    const follow = followEl?.value ?? null
-    if (!target) return
-    if (hidden) {
-      target.style.transform = 'translateY(-100%)'
-      if (follow) follow.style.transform = `translateY(-${target.offsetHeight}px)`
-    } else {
-      target.style.transform = 'translateY(0)'
-      if (follow) follow.style.transform = 'translateY(0)'
-    }
+  function applyHidden(next: boolean) {
+    const el = hideEl.value
+    if (!el || next === hidden) return
+    hidden = next
+    el.style.height = next ? '0px' : `${naturalHeight}px`
   }
 
   function onScroll() {
@@ -30,6 +25,12 @@ export function useHideOnScroll(
     applyHidden(currentTop > lastScrollTop && currentTop > 0)
     lastScrollTop = currentTop
   }
+
+  watch(hideEl, (el) => {
+    if (!el) return
+    naturalHeight = el.offsetHeight
+    el.style.height = `${naturalHeight}px`
+  })
 
   watch(scrollEl, (el) => {
     el?.addEventListener('scroll', onScroll, { passive: true })
