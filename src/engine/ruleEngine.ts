@@ -147,6 +147,7 @@ function isCheckedOrFilled(value: any): boolean {
 function applyMutualExclusion(ctx: RuleEngineContext, rule: Rule, changedId: string): void {
   const targets = rule.config.targets
   if (!targets || targets.length < 2) return
+  if (!targets.includes(changedId)) return
   const changedValue = ctx.getValue(changedId)
   if (!isCheckedOrFilled(changedValue)) return
 
@@ -288,6 +289,19 @@ export function applyAllRules(ctx: RuleEngineContext, rules: Rule[], changedId: 
   }
 }
 
+function applyMutualExclusionDefaults(ctx: RuleEngineContext, rules: Rule[]): void {
+  for (const rule of rules) {
+    if (rule.type !== 'mutual_exclusion') continue
+    const targets = rule.config.targets
+    const defaultTarget = rule.config.default_target
+    if (!targets || targets.length < 2 || !defaultTarget || !targets.includes(defaultTarget)) continue
+    const anyChecked = targets.some((id: string) => isCheckedOrFilled(ctx.getValue(id)))
+    if (anyChecked) continue
+    const ctrl = ctx.getControl(defaultTarget)
+    if (ctrl) ctx.setValue(defaultTarget, ctrl.type === 'checkbox' ? true : true)
+  }
+}
+
 export function applyInitialDefaults(ctx: RuleEngineContext, rules: Rule[]): void {
   for (const rule of rules) {
     if (rule.type === 'default_value') {
@@ -297,6 +311,7 @@ export function applyInitialDefaults(ctx: RuleEngineContext, rules: Rule[]): voi
       }
     }
   }
+  applyMutualExclusionDefaults(ctx, rules)
   for (const rule of rules) {
     if (rule.type === 'auto_fill') applyAutoFillRule(ctx, rule)
   }

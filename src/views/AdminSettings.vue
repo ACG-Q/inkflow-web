@@ -112,9 +112,8 @@
 import { onMounted, reactive, ref } from 'vue'
 import { api } from '@/api'
 import type { FontItem } from '@/types'
-import Icon from '@/components/Icon.vue'
 import PageHeader from '@/components/PageHeader.vue'
-import { useToast } from '@/composables/useToast'
+import { showToast } from '@/composables/useToast'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -172,7 +171,6 @@ const fonts = ref<FontItem[]>([])
 const batchLimit = ref(10)
 const loading = ref(true)
 const saving = ref(false)
-const { showToast } = useToast()
 
 function fillForm(data: Record<string, any>) {
   form.font_family = data.font_family ?? form.font_family

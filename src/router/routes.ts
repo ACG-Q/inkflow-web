@@ -15,6 +15,7 @@ export const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true },
     children: [
       { path: '', name: 'dashboard', component: () => import('@/views/AdminDashboard.vue') },
+      { path: 'templates', name: 'templates', component: () => import('@/views/AdminTemplates.vue') },
       { path: 'fonts', name: 'fonts', component: () => import('@/views/AdminFonts.vue') },
       { path: 'records', name: 'records', component: () => import('@/views/AdminRecords.vue') },
       { path: 'settings', name: 'settings', component: () => import('@/views/AdminSettings.vue') },

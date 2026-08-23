@@ -19,21 +19,20 @@ export interface Rule {
   name?: string
   target?: string
   targets?: string[]
-  groups?: string[][]
+  defaultTarget?: string
   source?: string
   condition?: string
   value?: any
   action?: string
   direction?: string
   transform?: string
-  operation?: string
-  operand?: number
   format?: string
   defaultValue?: any
   validationType?: string
   minLength?: number
   maxLength?: number
   pattern?: string
+  config?: Record<string, any>
 }
 
 export interface Template {
@@ -116,8 +115,23 @@ export interface GoRule {
   id: string
   type: string
   name?: string
-  target: string
-  config: Record<string, any>
+  target?: string
+  targets?: string[]
+  defaultTarget?: string
+  default_target?: string
+  source?: string
+  condition?: string
+  value?: any
+  action?: string
+  direction?: string
+  transform?: string
+  format?: string
+  defaultValue?: any
+  validationType?: string
+  minLength?: number
+  maxLength?: number
+  pattern?: string
+  config?: Record<string, any>
 }
 
 export interface GoTemplateListItem {
@@ -159,9 +173,4 @@ export interface GoStats {
   template_count: number
   record_count: number
   font_count: number
-}
-
-export interface GoSignResult {
-  record_id: number
-  image_url: string
 }

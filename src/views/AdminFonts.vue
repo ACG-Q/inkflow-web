@@ -6,7 +6,7 @@
 
     <Card class="p-6">
       <div
-        class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-10 text-center transition-colors hover:border-primary/60"
+        class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-6 text-center transition-colors hover:border-primary/60 sm:p-10"
         :class="{ 'border-primary bg-primary/5': dragOver }"
         @click="fileInput?.click()"
         @dragenter.prevent="dragOver = true"
@@ -88,17 +88,17 @@
             <span v-else class="min-w-0 truncate text-sm font-semibold text-foreground" :title="font.display_name">
               {{ font.display_name }}
             </span>
-            <div class="flex flex-shrink-0 items-center gap-0.5">
-              <Button v-if="editingId === font.id" type="button" variant="ghost" size="icon-sm" title="保存名称"
-                      @click="saveRename(font)">
+            <div class="flex flex-shrink-0 items-center gap-1">
+              <Button v-if="editingId === font.id" type="button" variant="ghost" size="sm" title="保存名称"
+                      @click="saveRename(font)" class="h-8 w-8 px-0">
                 <Icon name="check" :size="15" />
               </Button>
               <template v-else>
-                <Button type="button" variant="ghost" size="icon-sm" title="重命名"
-                        @click="startRename(font)">
+                <Button type="button" variant="ghost" size="sm" title="重命名"
+                        @click="startRename(font)" class="h-8 w-8 px-0">
                   <Icon name="pencil" :size="15" />
                 </Button>
-                <Button type="button" variant="ghost" size="icon-sm" title="删除字体" class="text-destructive hover:text-destructive"
+                <Button type="button" variant="ghost" size="sm" title="删除字体" class="h-8 w-8 px-0 text-destructive hover:text-destructive"
                         @click="remove(font)">
                   <Icon name="trash" :size="15" />
                 </Button>
@@ -169,7 +169,8 @@ import { api } from '@/api'
 import type { FontBatchReport, FontItem } from '@/types'
 import Icon from '@/components/Icon.vue'
 import PageHeader from '@/components/PageHeader.vue'
-import { useToast } from '@/composables/useToast'
+import { showToast } from '@/composables/useToast'
+import { useConfirm } from '@/composables/useConfirm'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -199,7 +200,7 @@ const selectedFiles = ref<File[]>([])
 const uploading = ref(false)
 const batchLimit = ref<number | null>(null)
 const report = ref<FontBatchReport | null>(null)
-const { showToast } = useToast()
+const { confirm } = useConfirm()
 
 const batchLimitHint = computed(() => {
   if (batchLimit.value === null) return ''
@@ -333,7 +334,7 @@ async function saveRename(font: FontItem) {
 }
 
 async function remove(font: FontItem) {
-  if (!confirm('确定要删除该字体吗？')) return
+  if (!await confirm('确定要删除该字体吗？', '删除字体', 'danger')) return
   try {
     await api.deleteFont(font.id)
     showToast('字体已删除', 'success')

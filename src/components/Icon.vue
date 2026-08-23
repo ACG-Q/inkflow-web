@@ -119,6 +119,9 @@
       <line x1="12" y1="5" x2="12" y2="19"></line>
       <line x1="5" y1="12" x2="19" y2="12"></line>
     </template>
+    <template v-else-if="name === 'minus'">
+      <line x1="5" y1="12" x2="19" y2="12"></line>
+    </template>
     <template v-else-if="name === 'keyboard'">
       <rect x="2" y="6" width="20" height="12" rx="2" ry="2"></rect>
       <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M18 14h.01M10 14h4"></path>
@@ -158,6 +161,11 @@
     <template v-else-if="name === 'chevron-down'">
       <polyline points="6 9 12 15 18 9"></polyline>
     </template>
+    <template v-else-if="name === 'save'">
+      <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+      <polyline points="17 21 17 13 7 13 7 21"></polyline>
+      <polyline points="7 3 7 8 15 8"></polyline>
+    </template>
     <template v-else-if="name === 'log-out'">
       <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
       <polyline points="16 17 21 12 16 7"></polyline>
@@ -170,6 +178,11 @@
     <template v-else-if="name === 'lock'">
       <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
       <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+    </template>
+    <template v-else-if="name === 'file-check'">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+      <polyline points="14 2 14 8 20 8"></polyline>
+      <path d="M9 15l2 2 4-4"></path>
     </template>
   </svg>
 </template>

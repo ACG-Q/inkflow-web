@@ -12,7 +12,7 @@ describe('router routes', () => {
   it('nests admin pages under the /admin layout', () => {
     const admin = routes.find((route) => route.path === '/admin')
     expect(admin).toBeDefined()
-    expect(admin?.children?.map((child) => child.path)).toEqual(['', 'fonts', 'records', 'settings'])
+    expect(admin?.children?.map((child) => child.path)).toEqual(['', 'templates', 'fonts', 'records', 'settings'])
   })
 
   it('marks admin routes as requiring auth', () => {

@@ -28,7 +28,7 @@ router.beforeEach((to, _from, next) => {
   if (to.meta?.requiresAuth) {
     if (!token || tokenExpired(token)) {
       clearAuthToken()
-      next({ name: 'login' })
+      next({ name: 'login', query: { redirect: to.fullPath } })
       return
     }
   }

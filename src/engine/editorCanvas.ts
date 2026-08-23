@@ -1,7 +1,7 @@
 import { fabric } from 'fabric'
 
-export const VIBRANT_RED = '#ff0000'
-export const SOFT_RED = 'rgba(255, 0, 0, 0.15)'
+const VIBRANT_RED = '#ff0000'
+const SOFT_RED = 'rgba(255, 0, 0, 0.15)'
 
 export interface EditorControlObject extends fabric.Object {
   id?: string
@@ -58,25 +58,6 @@ function patchToObject() {
   }
 }
 
-export function snapGrid(value: number, gridSize: number): number {
-  return Math.round(value / gridSize) * gridSize
-}
-
-export function saveControlState(obj: fabric.Object): void {
-  const ctrl = obj as EditorControlObject
-  ctrl.originalLeft = obj.left
-  ctrl.originalTop = obj.top
-  ctrl.originalWidth = obj.width
-  ctrl.originalHeight = obj.height
-}
-
-export function restoreControlState(obj: fabric.Object): void {
-  const ctrl = obj as EditorControlObject
-  if (ctrl.originalLeft !== undefined) obj.set('left', ctrl.originalLeft)
-  if (ctrl.originalTop !== undefined) obj.set('top', ctrl.originalTop)
-  if (ctrl.originalWidth !== undefined) obj.set('width', ctrl.originalWidth)
-  if (ctrl.originalHeight !== undefined) obj.set('height', ctrl.originalHeight)
-}
 
 export function getFontIdByDisplayName(
   displayName: string,
@@ -218,22 +199,38 @@ export function loadBackgroundImage(canvas: fabric.Canvas, url: string): Promise
   })
 }
 
+function nextFieldLabel(canvas: fabric.Canvas): string {
+  const existing = canvas.getObjects().filter(o => {
+    const c = o as unknown as EditorControlObject
+    return c.id && c.customType && c.id !== 'guide'
+  })
+  const nums = existing.map(o => {
+    const lbl = (o as unknown as EditorControlObject).label || ''
+    const m = lbl.match(/^未定义字段#(\d+)$/)
+    return m ? parseInt(m[1], 10) : 0
+  })
+  const next = nums.length > 0 ? Math.max(...nums) + 1 : 1
+  return `未定义字段#${next}`
+}
+
 export function addTextControl(
   canvas: fabric.Canvas,
   fontList: { id: string; display_name: string }[],
   builtinFonts: { id: string; name: string }[],
+  x?: number,
+  y?: number,
 ): EditorControlObject {
   const id = `textbox_${Math.random().toString(36).substr(2, 5)}`
-  const vpCenter = canvas.getVpCenter()
+  const pos = (x != null && y != null) ? { x, y } : canvas.getVpCenter()
   let defaultFont = 'Arial'
   if (fontList.length > 0) defaultFont = fontList[0].display_name
   else if (builtinFonts.length > 0) defaultFont = builtinFonts[0].name
 
   const obj = new fabric.Textbox('预览文本', {
-    left: vpCenter.x - 50,
-    top: vpCenter.y - 50,
+    left: pos.x - 50,
+    top: pos.y - 50,
     id,
-    label: '未定义字段',
+    label: nextFieldLabel(canvas),
     customType: 'textbox',
     width: 180,
     fontSize: 22,
@@ -250,9 +247,9 @@ export function addTextControl(
   return obj
 }
 
-export function addCheckboxControl(canvas: fabric.Canvas): EditorControlObject {
+export function addCheckboxControl(canvas: fabric.Canvas, x?: number, y?: number): EditorControlObject {
   const id = `checkbox_${Math.random().toString(36).substr(2, 5)}`
-  const vpCenter = canvas.getVpCenter()
+  const pos = (x != null && y != null) ? { x, y } : canvas.getVpCenter()
   const rect = new fabric.Rect({
     width: 35,
     height: 35,
@@ -271,10 +268,10 @@ export function addCheckboxControl(canvas: fabric.Canvas): EditorControlObject {
     originY: 'center',
   })
   const group = new fabric.Group([rect, checkMark], {
-    left: vpCenter.x - 50,
-    top: vpCenter.y - 50,
+    left: pos.x - 50,
+    top: pos.y - 50,
     id,
-    label: '未定义字段',
+    label: nextFieldLabel(canvas),
     customType: 'checkbox',
     subTargetCheck: true,
     width: 35,
@@ -286,27 +283,6 @@ export function addCheckboxControl(canvas: fabric.Canvas): EditorControlObject {
   return group
 }
 
-export function updateCheckDisplay(obj: fabric.Object, checked: boolean): void {
-  const ctrl = obj as EditorControlObject
-  ctrl._checked = checked
-  if (ctrl.checkMark) ctrl.checkMark.set('visible', checked)
-  if (obj.canvas) obj.canvas.renderAll()
-}
-
-export function selectObject(canvas: fabric.Canvas, obj: fabric.Object): void {
-  canvas.setActiveObject(obj)
-  canvas.renderAll()
-}
-
-export function setObjectLocked(obj: fabric.Object, locked: boolean): void {
-  obj.set({
-    lockMovementX: locked,
-    lockMovementY: locked,
-    lockRotation: locked,
-    lockScalingX: locked,
-    lockScalingY: locked,
-  })
-}
 
 export function validateEditorText(obj: fabric.Object): string | null {
   const ctrl = obj as unknown as EditorControlObject
@@ -544,38 +520,4 @@ function drawCheckHandwritten(
   ctx.stroke()
   ctx.shadowBlur = 0
   ctx.restore()
-}
-
-export function generateTextLayerDataURLEditor(
-  canvas: fabric.Canvas,
-  controls: EditorControlObject[],
-): string {
-  const offCanvas = document.createElement('canvas')
-  const w = canvas.getWidth()
-  const h = canvas.getHeight()
-  offCanvas.width = w
-  offCanvas.height = h
-  const offCtx = offCanvas.getContext('2d')
-  if (!offCtx) throw new Error('无法创建离屏画布')
-  offCtx.clearRect(0, 0, offCanvas.width, offCanvas.height)
-
-  controls.forEach(ctrl => {
-    if (!ctrl.visible) return
-    if (ctrl.customType === 'textbox' && ctrl.text && ctrl.text.trim() !== '') {
-      const fontSize = ctrl.fontSize || 28
-      const fontFamily = ctrl.fontFamily || 'Arial'
-      offCtx.font = `${fontSize}px '${fontFamily}', sans-serif`
-      offCtx.textBaseline = 'top'
-      drawTextHandwritten(offCtx, ctrl.text.trim(), ctrl.left || 0, ctrl.top || 0, fontSize, fontFamily)
-    } else if (ctrl.customType === 'checkbox' && ctrl._checked) {
-      const size = ctrl.width || 35
-      drawCheckHandwritten(offCtx, ctrl.left || 0, ctrl.top || 0, size)
-    }
-  })
-
-  const dataURL = offCanvas.toDataURL('image/png')
-  if (!dataURL || dataURL === 'data:,') {
-    throw new Error('生成文本图层失败')
-  }
-  return dataURL
 }

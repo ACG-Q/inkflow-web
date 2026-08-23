@@ -27,42 +27,43 @@
       </div>
     </div>
 
-    <div v-else class="overflow-hidden rounded-xl border bg-card shadow-sm">
-      <Table>
+    <div v-else class="overflow-x-auto rounded-xl border bg-card shadow-sm">
+      <Table class="min-w-[640px]">
         <TableHeader>
           <TableRow>
-            <TableHead class="w-48">模板名称</TableHead>
+            <TableHead class="w-40">模板名称</TableHead>
             <TableHead>填写内容</TableHead>
-            <TableHead>签署时间</TableHead>
-            <TableHead>IP地址</TableHead>
+            <TableHead class="hidden sm:table-cell">签署时间</TableHead>
+            <TableHead class="hidden md:table-cell">IP地址</TableHead>
             <TableHead class="text-right">操作</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           <TableRow v-for="record in records" :key="record.id">
-            <TableCell><Badge variant="secondary">{{ record.template_name }}</Badge></TableCell>
+            <TableCell><Badge variant="secondary" class="text-xs">{{ record.template_name }}</Badge></TableCell>
             <TableCell>
               <Button variant="ghost" size="sm" @click="showFields(record)">
-                <Icon name="file-text" :size="14" /> 查看详情
+                <Icon name="file-text" :size="14" /> <span class="hidden sm:inline">查看详情</span>
               </Button>
             </TableCell>
-            <TableCell class="text-muted-foreground">{{ formatDate(record.created_at) }}</TableCell>
-            <TableCell>
+            <TableCell class="hidden sm:table-cell text-muted-foreground text-sm">{{ formatDate(record.created_at) }}</TableCell>
+            <TableCell class="hidden md:table-cell">
               <code class="rounded bg-muted px-1.5 py-0.5 text-xs text-foreground">{{ record.ip || '-' }}</code>
             </TableCell>
             <TableCell>
-              <div class="flex items-center justify-end gap-1">
-                <Button variant="ghost" size="sm" @click="previewImage(record.image_url)">
-                  <Icon name="eye" :size="14" /> 预览
+              <div class="flex items-center justify-end gap-0.5">
+                <Button variant="ghost" size="icon" class="h-8 w-8" @click="previewImage(record.image_url)" title="预览">
+                  <Icon name="eye" :size="14" />
                 </Button>
-                <Button variant="ghost" size="sm" as-child>
-                  <a :href="record.image_url" download>
-                    <Icon name="download" :size="14" /> 下载图片
-                  </a>
+                <Button variant="ghost" size="icon" class="h-8 w-8" as-child title="下载图片">
+                  <a :href="record.image_url" download><Icon name="download" :size="14" /></a>
                 </Button>
-                <Button variant="ghost" size="sm" class="text-destructive hover:text-destructive"
-                        @click="remove(record.id)">
-                  <Icon name="trash" :size="14" /> 删除
+                <Button variant="ghost" size="icon" class="h-8 w-8" @click="rework(record)" title="返工">
+                  <Icon name="pencil" :size="14" />
+                </Button>
+                <Button variant="ghost" size="icon" class="h-8 w-8 text-destructive hover:text-destructive"
+                        @click="remove(record.id)" title="删除">
+                  <Icon name="trash" :size="14" />
                 </Button>
               </div>
             </TableCell>
@@ -72,21 +73,37 @@
     </div>
 
     <Dialog v-model:open="fieldsModalOpen">
-      <DialogContent class="sm:max-w-lg">
+      <DialogContent class="sm:max-w-md">
         <DialogHeader>
           <DialogTitle class="flex items-center gap-2"><Icon name="file-text" :size="16" /> 填写内容详情</DialogTitle>
         </DialogHeader>
-        <div>
-          <Table v-if="fieldEntries.length">
-            <TableBody>
-              <TableRow v-for="entry in fieldEntries" :key="entry[0]">
-                <TableCell class="w-1/2 font-medium">{{ entry[2] }}</TableCell>
-                <TableCell class="text-muted-foreground">{{ entry[1] }}</TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
-          <p v-else class="text-sm text-muted-foreground">暂无填写内容</p>
+        <div v-if="fieldEntries.length"
+             class="rounded-lg border border-border/60 bg-muted/20 px-5 py-3">
+          <div v-for="(entry, idx) in fieldEntries" :key="entry[0]"
+               class="flex items-baseline gap-0 text-[13px] leading-9"
+               :class="idx < fieldEntries.length - 1 ? 'border-b border-dotted border-border/40' : ''">
+            <span class="shrink-0 text-muted-foreground">{{ entry[2] }}</span>
+            <span class="flex-1 mx-2 border-b border-dotted border-border/30 translate-y-[-3px]"></span>
+            <template v-if="entry[3] === 'checkbox'">
+              <span class="shrink-0 flex items-center gap-1.5">
+                <span class="inline-flex size-4 items-center justify-center rounded-[4px] border shadow-xs transition-shadow"
+                      :class="entry[4]
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-input bg-card'">
+                  <svg v-if="entry[4]" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
+                       fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"
+                       class="size-3">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                </span>
+              </span>
+            </template>
+            <template v-else>
+              <span class="shrink-0 font-medium text-foreground">{{ entry[1] || '—' }}</span>
+            </template>
+          </div>
         </div>
+        <p v-else class="py-8 text-center text-sm text-muted-foreground">暂无填写内容</p>
       </DialogContent>
     </Dialog>
 
@@ -103,11 +120,13 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { api } from '@/api'
 import type { SigningRecord } from '@/types'
 import Icon from '@/components/Icon.vue'
 import PageHeader from '@/components/PageHeader.vue'
-import { useToast } from '@/composables/useToast'
+import { showToast } from '@/composables/useToast'
+import { useConfirm } from '@/composables/useConfirm'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -129,11 +148,12 @@ const records = ref<SigningRecord[]>([])
 const recordsLoading = ref(true)
 const recordsError = ref(false)
 const recordsErrorMessage = ref('')
-const templateControlsCache = new Map<number, { id: string; label: string }[]>()
+const templateControlsCache = new Map<number, { id: string; label: string; type: string; x: number; y: number }[]>()
 const fieldsModalOpen = ref(false)
-const fieldEntries = ref<[string, string, string][]>([])
+const fieldEntries = ref<[string, string, string, string, boolean][]>([])
 const previewImageUrl = ref<string | null>(null)
-const { showToast } = useToast()
+const { confirm } = useConfirm()
+const router = useRouter()
 
 const previewOpen = computed({
   get: () => previewImageUrl.value !== null,
@@ -146,7 +166,7 @@ async function fetchTemplateControls(templateId: number) {
   if (templateControlsCache.has(templateId)) return templateControlsCache.get(templateId)!
   try {
     const template = await api.getTemplate(templateId)
-    const controls = (template.controls || []).map(c => ({ id: c.id, label: c.label || c.id }))
+    const controls = (template.controls || []).map(c => ({ id: c.id, label: c.label || c.id, type: c.type, x: c.x, y: c.y }))
     templateControlsCache.set(templateId, controls)
     return controls
   } catch (err) {
@@ -155,21 +175,26 @@ async function fetchTemplateControls(templateId: number) {
   }
 }
 
-function controlDisplayName(ctrlId: string, controlsList: { id: string; label: string }[]) {
-  const ctrl = controlsList.find(c => c.id === ctrlId)
-  if (ctrl && ctrl.label && ctrl.label !== ctrl.id) return `${ctrl.label} (${ctrl.id})`
-  return ctrlId
-}
-
 function displayVal(val: unknown) {
-  if (typeof val === 'boolean') return val ? '✓ 是' : '✗ 否'
   if (val === undefined || val === null) return ''
   return String(val)
 }
 
 async function showFields(record: SigningRecord) {
   const controls = await fetchTemplateControls(record.template_id)
-  fieldEntries.value = Object.entries(record.fields || {}).map(([k, v]) => [k, controlDisplayName(k, controls), displayVal(v)])
+  const fields = record.fields || {}
+  const sorted = [...controls]
+    .filter(c => c.id in fields)
+    .sort((a, b) => {
+      if (a.y !== b.y) return a.y - b.y
+      return a.x - b.x
+    })
+  fieldEntries.value = sorted.map(c => {
+    const raw = fields[c.id]
+    const isCheckbox = c.type === 'checkbox'
+    const checked = isCheckbox && (raw === true || raw === 'true')
+    return [c.id, displayVal(raw), c.label || c.id, c.type, checked]
+  })
   fieldsModalOpen.value = true
 }
 
@@ -178,7 +203,7 @@ function previewImage(url: string) {
 }
 
 async function remove(recordId: number) {
-  if (!confirm('确定要删除这条签署记录吗？删除后无法恢复。')) return
+  if (!await confirm('确定要删除这条签署记录吗？删除后无法恢复。', '删除记录', 'danger')) return
   try {
     await api.deleteRecord(recordId)
     showToast('删除成功', 'success')
@@ -192,6 +217,10 @@ function formatDate(iso: string) {
   if (!iso) return '—'
   const d = new Date(iso)
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString('zh-CN')
+}
+
+function rework(record: SigningRecord) {
+  router.push({ name: 'sign', query: { template_id: String(record.template_id), record_id: String(record.id) } })
 }
 
 async function loadRecords() {

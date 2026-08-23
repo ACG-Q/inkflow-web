@@ -104,43 +104,52 @@ function toGoControl(c: Control): GoControl {
 }
 
 function fromGoRule(g: GoRule): Rule {
-  const r: Rule = { id: g.id, type: g.type, name: g.name, target: g.target }
-  const c = g.config || {}
+  const cfg = (g.config ?? {}) as Record<string, any>
+  const r: Rule = {
+    id: g.id,
+    type: g.type,
+    name: g.name || cfg.name,
+    target: g.target || cfg.target || '',
+    config: cfg,
+  }
+  if (g.config == null && g.type === 'mutual_exclusion') {
+    console.warn(`[规则引擎] 规则 ${g.id} 的 config 为 null，互斥数据丢失，请在管理端重新保存模板`)
+  }
   switch (g.type) {
     case 'validation':
-      r.validationType = c.validation_type || 'text'
-      if (c.min_length != null) r.minLength = c.min_length
-      if (c.max_length != null) r.maxLength = c.max_length
-      if (c.pattern) r.pattern = c.pattern
+      r.validationType = cfg.validationType || g.validationType || 'text'
+      if (cfg.minLength != null) r.minLength = cfg.minLength
+      else if (g.minLength != null) r.minLength = g.minLength
+      if (cfg.maxLength != null) r.maxLength = cfg.maxLength
+      else if (g.maxLength != null) r.maxLength = g.maxLength
+      if (cfg.pattern) r.pattern = cfg.pattern
+      else if (g.pattern) r.pattern = g.pattern
       break
     case 'default_value':
-      r.defaultValue = c.default_value
+      r.defaultValue = cfg.defaultValue ?? cfg.default_value ?? g.defaultValue
       break
     case 'mutual_exclusion':
-      r.targets = c.targets
-      break
-    case 'group_exclusion':
-      r.groups = c.groups
+      r.targets = cfg.targets || g.targets
+      const dt = cfg.defaultTarget || cfg.default_target || g.defaultTarget || g.default_target
+      if (dt) r.defaultTarget = dt
       break
     case 'trigger':
-      r.source = c.source
-      r.condition = c.condition
-      if (c.value !== undefined) r.value = c.value
-      r.action = c.action
+      r.source = cfg.source || g.source || ''
+      r.condition = cfg.condition || g.condition || 'checked'
+      if (cfg.value !== undefined) r.value = cfg.value
+      else if (g.value !== undefined) r.value = g.value
+      r.action = cfg.action || g.action || 'show'
       break
     case 'value_sync':
-      r.source = c.source
-      r.direction = c.direction
-      if (c.transform) r.transform = c.transform
-      break
-    case 'arithmetic':
-      r.source = c.source
-      r.operation = c.operation
-      if (c.operand !== undefined) r.operand = c.operand
+      r.source = cfg.source || g.source || ''
+      r.direction = cfg.direction || g.direction || 'one_way'
+      if (cfg.transform) r.transform = cfg.transform
+      else if (g.transform) r.transform = g.transform
       break
     case 'auto_fill':
-      r.source = c.source
-      if (c.format) r.format = c.format
+      r.source = cfg.source || g.source || ''
+      if (cfg.format) r.format = cfg.format
+      else if (g.format) r.format = g.format
       break
   }
   return r
@@ -150,19 +159,17 @@ function toGoRule(r: Rule): GoRule {
   const cfg: Record<string, any> = {}
   switch (r.type) {
     case 'validation':
-      cfg.validation_type = r.validationType || 'text'
-      if (r.minLength != null) cfg.min_length = r.minLength
-      if (r.maxLength != null) cfg.max_length = r.maxLength
+      cfg.validationType = r.validationType || 'text'
+      if (r.minLength != null) cfg.minLength = r.minLength
+      if (r.maxLength != null) cfg.maxLength = r.maxLength
       if (r.pattern) cfg.pattern = r.pattern
       break
     case 'default_value':
-      cfg.default_value = r.defaultValue
+      cfg.defaultValue = r.defaultValue
       break
     case 'mutual_exclusion':
       cfg.targets = r.targets || []
-      break
-    case 'group_exclusion':
-      cfg.groups = r.groups || []
+      if (r.defaultTarget) cfg.defaultTarget = r.defaultTarget
       break
     case 'trigger':
       cfg.source = r.source || ''
@@ -175,17 +182,18 @@ function toGoRule(r: Rule): GoRule {
       cfg.direction = r.direction || 'one_way'
       if (r.transform) cfg.transform = r.transform
       break
-    case 'arithmetic':
-      cfg.source = r.source || ''
-      cfg.operation = r.operation || 'add'
-      if (r.operand != null) cfg.operand = r.operand
-      break
     case 'auto_fill':
       cfg.source = r.source || ''
       if (r.format) cfg.format = r.format
       break
   }
-  return { id: r.id, type: r.type, name: r.name || '', target: r.target || '', config: cfg }
+  return {
+    id: r.id,
+    type: r.type,
+    name: r.name || '',
+    target: r.target || '',
+    config: cfg,
+  }
 }
 
 function fromGoTemplate(t: GoTemplate): Template {
@@ -306,19 +314,20 @@ export const api = {
     fd.append('file', file)
     return request<{ id: number; name: string }>('/templates/import', { method: 'POST', body: fd })
   },
-  signTemplate: (id: number | string, data: { fields: Record<string, any>; text_layer_data_url: string }) =>
-    request<{ image_url: string }>(`/templates/${encodeURIComponent(id)}/sign`, {
+  signTemplate: (id: number | string, data: { fields: Record<string, any>; text_layer_data_url?: string }) =>
+    request<{ image_url?: string; record_id?: number }>(`/templates/${encodeURIComponent(id)}/sign`, {
       method: 'POST',
       body: jsonBody({
         fields_data: data.fields,
-        effect_preset: 'light',
-        text_layer_data: data.text_layer_data_url,
+        text_layer_data: data.text_layer_data_url ?? '',
       }),
     }),
   listRecords: () =>
     request<PageData<GoRecord>>('/records?page=1&page_size=100').then(
       d => d.items.map(fromGoRecord),
     ),
+  getRecord: (id: number | string) =>
+    request<GoRecord>(`/records/${encodeURIComponent(id)}`).then(fromGoRecord),
   deleteRecord: (id: number | string) =>
     request<null>(`/records/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   listFonts: () => request<GoFont[]>('/fonts').then(list => list.map(fromGoFont)),

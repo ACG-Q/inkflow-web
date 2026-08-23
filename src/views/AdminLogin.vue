@@ -53,7 +53,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { api } from '@/api'
 import { refreshAuth } from '@/composables/useAuth'
 import Icon from '@/components/Icon.vue'
@@ -64,6 +64,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
 const router = useRouter()
+const route = useRoute()
 const username = ref('admin')
 const password = ref('')
 const loading = ref(false)
@@ -80,7 +81,8 @@ async function submit() {
     const data = await api.login(username.value, password.value)
     api.setToken(data.token)
     refreshAuth()
-    router.push('/admin')
+    const redirect = route.query.redirect
+    router.push(typeof redirect === 'string' && redirect.startsWith('/') ? redirect : '/admin')
   } catch (err) {
     error.value = (err as Error).message || '登录失败'
   } finally {

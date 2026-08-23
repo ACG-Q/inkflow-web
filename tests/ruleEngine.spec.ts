@@ -191,4 +191,44 @@ describe('ruleEngine 等价性（对照 sign_front.js）', () => {
     applyAllRules(ctx, rules, 'a')
     expect(disabled.has('b')).toBe(false)
   })
+
+  it('applyAllRules: 无关控件变化不清除互斥组', () => {
+    const rules: Rule[] = [
+      { id: 'r1', type: 'mutual_exclusion', target: '', config: { targets: ['a', 'b'] } },
+    ]
+    const { ctx, values } = makeContext(
+      [{ id: 'a', type: 'checkbox' }, { id: 'b', type: 'checkbox' }, { id: 'z', type: 'checkbox' }],
+      { a: true, b: false, z: false },
+    )
+    values.z = true
+    applyAllRules(ctx, rules, 'z')
+    expect(values.a).toBe(true)
+    expect(values.b).toBe(false)
+  })
+
+  it('applyInitialDefaults: 互斥默认选中项', () => {
+    const rules: Rule[] = [
+      { id: 'r1', type: 'mutual_exclusion', target: '', config: { targets: ['a', 'b'], default_target: 'b' } },
+    ]
+    const { ctx, values } = makeContext(
+      [{ id: 'a', type: 'checkbox' }, { id: 'b', type: 'checkbox' }],
+      { a: false, b: false },
+    )
+    applyInitialDefaults(ctx, rules)
+    expect(values.b).toBe(true)
+    expect(values.a).toBe(false)
+  })
+
+  it('applyInitialDefaults: 互斥默认选中项若已选则不覆盖', () => {
+    const rules: Rule[] = [
+      { id: 'r1', type: 'mutual_exclusion', target: '', config: { targets: ['a', 'b'], default_target: 'b' } },
+    ]
+    const { ctx, values } = makeContext(
+      [{ id: 'a', type: 'checkbox' }, { id: 'b', type: 'checkbox' }],
+      { a: true, b: false },
+    )
+    applyInitialDefaults(ctx, rules)
+    expect(values.a).toBe(true)
+    expect(values.b).toBe(false)
+  })
 })

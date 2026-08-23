@@ -9,7 +9,7 @@ export interface RenderControl {
   fontFamily?: string
 }
 
-export function drawPaperTexture(ctx: CanvasRenderingContext2D, width: number, height: number): void {
+function drawPaperTexture(ctx: CanvasRenderingContext2D, width: number, height: number): void {
   ctx.save()
   ctx.globalCompositeOperation = 'source-over'
   ctx.fillStyle = 'rgba(248, 245, 230, 0.12)'
@@ -124,31 +124,18 @@ export function drawCheckOnContext(ctx: CanvasRenderingContext2D, ctrl: RenderCo
   ctx.restore()
 }
 
-export function renderPreview(params: {
-  ctx: CanvasRenderingContext2D
-  width: number
-  height: number
-  bgImg: HTMLImageElement
-  controls: RenderControl[]
-  getValue: (id: string) => any
-  isVisible: (id: string) => boolean
-}): void {
-  const { ctx, width, height, bgImg, controls, getValue, isVisible } = params
-  if (!bgImg.complete || bgImg.naturalWidth === 0) return
+
+export function renderBgCache(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  bgImg: HTMLImageElement,
+): void {
   ctx.clearRect(0, 0, width, height)
-  ctx.drawImage(bgImg, 0, 0, width, height)
+  if (bgImg.complete && bgImg.naturalWidth > 0) {
+    ctx.drawImage(bgImg, 0, 0, width, height)
+  }
   drawPaperTexture(ctx, width, height)
-
-  controls.forEach(ctrl => {
-    if (!isVisible(ctrl.id)) return
-
-    const value = getValue(ctrl.id)
-    if (ctrl.type === 'textbox' && value && String(value).trim() !== '') {
-      drawTextOnContext(ctx, String(value).trim(), ctrl)
-    } else if (ctrl.type === 'checkbox' && value === true) {
-      drawCheckOnContext(ctx, ctrl)
-    }
-  })
 }
 
 export function generateTextLayerDataURL(params: {

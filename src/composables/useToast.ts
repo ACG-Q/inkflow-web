@@ -1,20 +1,14 @@
 import { toast } from 'vue-sonner'
 
-export type ToastType = 'success' | 'error' | 'info'
+export type ToastType = 'success' | 'error' | 'info' | 'warning'
 
-/**
- * 全局轻提示。内部委托 vue-sonner，保持原有 showToast(message, type) 调用方式不变。
- */
-function showToast(message: string, type: ToastType = 'info') {
-  if (type === 'success') {
-    toast.success(message)
-  } else if (type === 'error') {
-    toast.error(message)
-  } else {
-    toast.info(message)
-  }
+const map: Record<ToastType, typeof toast.success> = {
+  success: toast.success,
+  error: toast.error,
+  warning: toast.warning,
+  info: toast.info,
 }
 
-export function useToast() {
-  return { showToast }
+export function showToast(message: string, type: ToastType = 'info') {
+  map[type](message)
 }

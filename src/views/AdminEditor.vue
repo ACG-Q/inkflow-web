@@ -1,21 +1,27 @@
 <template>
   <div class="editor-root relative flex h-screen flex-col overflow-hidden bg-[#eef2f6]">
-    <!-- 顶级导航（滚动时自动折叠隐藏，内容区随之增高） -->
-    <div ref="navWrapEl" class="z-100 shrink-0 overflow-hidden transition-all duration-300 ease-out">
-      <SiteNav />
-    </div>
-
-    <!-- 编辑器工具栏（常驻，导航折叠时自动上移补位） -->
+    <!-- 编辑器工具栏 -->
     <div class="z-90 flex h-14 shrink-0 items-center justify-between border-b border-border bg-card px-4 shadow-[0_1px_4px_rgba(30,41,59,0.04)]">
-      <div class="flex min-w-0 items-center gap-3">
-        <Button variant="ghost" size="icon" title="返回列表" @click="router.push('/')"><Icon name="arrow-left" /></Button>
-        <div class="flex min-w-0 items-baseline gap-2.5">
-          <h2 class="text-base font-bold whitespace-nowrap text-foreground">协议模板配置终端</h2>
-          <Badge variant="secondary" class="whitespace-nowrap">v3.0 规则引擎</Badge>
+      <div class="flex min-w-0 items-center gap-2 sm:gap-3">
+        <Button variant="ghost" size="icon" title="返回上一页" @click="router.back()"><Icon name="arrow-left" /></Button>
+        <Button variant="ghost" size="icon" class="lg:hidden" title="切换侧边栏" @click="leftSidebarOpen = !leftSidebarOpen">
+          <Icon name="list" />
+        </Button>
+        <div class="flex min-w-0 items-baseline gap-2">
+          <h2 class="text-sm font-bold whitespace-nowrap text-foreground sm:text-base">协议模板配置终端</h2>
+          <Badge variant="secondary" class="hidden whitespace-nowrap sm:inline-block">v3.0 规则引擎</Badge>
         </div>
       </div>
-      <div class="flex items-center gap-3">
-        <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="flex items-center gap-2 sm:hidden">
+          <Button variant="ghost" size="icon" :class="{ 'bg-primary/10 text-primary': controlListVisible }" @click="toggleControlList" title="控件列表">
+            <Icon name="list" />
+          </Button>
+          <Button variant="ghost" size="icon" :class="{ 'bg-primary/10 text-primary': rulesPanelVisible }" @click="toggleRulesPanel" title="规则管理">
+            <Icon name="sliders" />
+          </Button>
+        </div>
+        <div class="hidden items-center gap-2 sm:flex">
           <Button variant="ghost" size="sm" :class="{ 'bg-primary/10 font-semibold text-primary': controlListVisible }" @click="toggleControlList">
             <Icon name="list" /><span>控件列表</span>
           </Button>
@@ -23,20 +29,22 @@
             <Icon name="sliders" /><span>规则管理</span>
           </Button>
         </div>
-        <div class="min-w-[180px] max-w-[320px] flex-1 border-l border-border pl-3">
+        <div class="hidden min-w-[180px] max-w-[320px] flex-1 border-l border-border pl-3 sm:block">
           <label class="sr-only" for="templateNameInput">模板名称</label>
           <Input id="templateNameInput" type="text" v-model="templateName" class="h-9 bg-muted" placeholder="未命名协议" />
         </div>
-        <div class="flex items-center gap-2 border-l border-border pl-3">
-          <Button variant="outline" size="sm" @click="exportTemplate"><Icon name="download" /><span>导出模板</span></Button>
-          <Button size="sm" @click="saveTemplate"><Icon name="save" /><span>保存模板</span></Button>
+        <div class="flex items-center gap-1.5 border-l border-border pl-2 sm:gap-2 sm:pl-3">
+          <Button variant="outline" size="sm" class="gap-1 px-2 sm:px-3" @click="exportTemplate"><Icon name="download" /><span class="hidden sm:inline">导出模板</span></Button>
+          <Button size="sm" class="gap-1 px-2 sm:px-3" @click="saveTemplate"><Icon name="save" /><span class="hidden sm:inline">保存模板</span></Button>
         </div>
       </div>
     </div>
 
     <div class="relative flex flex-1 overflow-hidden">
+      <!-- 移动端侧边栏遮罩 -->
+      <div v-if="leftSidebarOpen" class="fixed inset-0 z-80 bg-black/40 lg:hidden" @click="leftSidebarOpen = false"></div>
       <!-- 侧边栏 -->
-      <aside class="z-90 flex w-[280px] shrink-0 flex-col gap-5 overflow-y-auto border-r border-border bg-card p-4">
+      <aside class="z-90 flex w-[280px] shrink-0 flex-col gap-5 overflow-y-auto border-r border-border bg-card p-4 transition-all duration-300 max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:top-[calc(3.5rem+var(--nav-h,0px))] max-lg:z-90 max-lg:shadow-xl" :class="{ 'max-lg:-translate-x-full': !leftSidebarOpen }">
         <section class="flex flex-col gap-2">
           <h3 class="ml-0.5 mb-1 flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase"><Icon name="image" /> 画板底图</h3>
           <input type="file" id="fileInput" accept=".pdf,image/*" class="hidden" @change="onFileChange" />
@@ -55,30 +63,35 @@
           <h3 class="ml-0.5 mb-1 flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase"><Icon name="sliders" /> 编辑器设置</h3>
           <div class="flex h-[38px] cursor-pointer items-center justify-between px-1">
             <span class="text-sm text-foreground">自动对齐吸附</span>
-            <Switch aria-label="自动对齐吸附" :checked="enableSnapping" @update:checked="(v: boolean) => (enableSnapping = v)" />
+            <Switch aria-label="自动对齐吸附" :model-value="enableSnapping" @update:model-value="(v: boolean) => (enableSnapping = v)" />
           </div>
         </section>
 
         <section class="flex flex-col gap-1 rounded-[10px] bg-muted p-3">
-          <h3 class="ml-0.5 mb-1 flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase"><Icon name="keyboard" /> 快捷键</h3>
-          <div class="flex items-center gap-1.5 text-xs leading-relaxed text-muted-foreground"><kbd class="rounded-[5px] border border-border border-b-2 bg-card px-1.5 py-0.5 text-[11px] font-semibold text-foreground">Ctrl</kbd>+滚轮 <span class="ml-1">缩放画布</span></div>
-          <div class="flex items-center gap-1.5 text-xs leading-relaxed text-muted-foreground"><kbd class="rounded-[5px] border border-border border-b-2 bg-card px-1.5 py-0.5 text-[11px] font-semibold text-foreground">Space</kbd>/<kbd class="rounded-[5px] border border-border border-b-2 bg-card px-1.5 py-0.5 text-[11px] font-semibold text-foreground">Alt</kbd> <span class="ml-1">抓手平移</span></div>
-          <div class="flex items-center gap-1.5 text-xs leading-relaxed text-muted-foreground"><kbd class="rounded-[5px] border border-border border-b-2 bg-card px-1.5 py-0.5 text-[11px] font-semibold text-foreground">Del</kbd> <span class="ml-1">快速删除</span></div>
-          <div class="flex items-center gap-1.5 text-xs leading-relaxed text-muted-foreground"><kbd class="rounded-[5px] border border-border border-b-2 bg-card px-1.5 py-0.5 text-[11px] font-semibold text-foreground">Esc</kbd> <span class="ml-1">关闭弹窗</span></div>
+          <h3 class="ml-0.5 mb-1 flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase"><Icon name="info" /> 使用说明</h3>
+          <div class="text-xs leading-relaxed text-muted-foreground">
+            <p class="mb-1"><span class="font-semibold text-foreground">1.</span> 上传协议底图（支持 PDF / PNG / JPG）</p>
+            <p class="mb-1"><span class="font-semibold text-foreground">2.</span> 添加文本框或复选框，拖拽到合适位置</p>
+            <p class="mb-1"><span class="font-semibold text-foreground">3.</span> 点击控件编辑属性（字体、大小、占位文字）</p>
+            <p class="mb-1"><span class="font-semibold text-foreground">4.</span> 开启「必填」「签署日期」等规则</p>
+            <p class="mb-1"><span class="font-semibold text-foreground">5.</span> 点击保存，模板即可用于签署</p>
+            <div class="my-2 border-t border-border"></div>
+            <p class="mb-1"><kbd class="rounded-[5px] border border-border border-b-2 bg-card px-1.5 py-0.5 text-[11px] font-semibold text-foreground">Ctrl</kbd> + 滚轮 缩放画布</p>
+            <p class="mb-1"><kbd class="rounded-[5px] border border-border border-b-2 bg-card px-1.5 py-0.5 text-[11px] font-semibold text-foreground">Alt</kbd> 按住拖拽平移画布</p>
+            <p><kbd class="rounded-[5px] border border-border border-b-2 bg-card px-1.5 py-0.5 text-[11px] font-semibold text-foreground">Del</kbd> 快速删除选中控件</p>
+          </div>
         </section>
-
-        <Button variant="outline" class="mt-auto w-full" @click="router.push('/')"><Icon name="arrow-left" /> 返回列表</Button>
       </aside>
 
-      <!-- 画布区域 -->
+      <!-- 画布区域：滚动容器即「桌面」，画板绝对定位于其中，可拖出可视区后滚动查看 -->
       <div class="relative flex flex-1 overflow-auto bg-[#eef2f6] bg-[radial-gradient(#d5dce3_1px,transparent_1px)] bg-size-[24px_24px]" id="scrollContainer" ref="scrollContainer">
-        <div class="m-12 h-fit w-fit rounded-md border border-border bg-card leading-none shadow-md">
+        <div ref="boardEl" class="absolute h-fit w-fit rounded-md border border-border bg-card leading-none shadow-md" :style="{ left: boardOffset.x + 'px', top: (boardOffset.y + 100) + 'px' }">
           <canvas ref="canvasEl"></canvas>
         </div>
       </div>
 
       <!-- 属性面板 -->
-      <aside id="propsPanel" v-show="propsVisible" class="flex w-[320px] shrink-0 flex-col gap-3 overflow-y-auto border-l border-border bg-card p-4">
+      <aside id="propsPanel" v-show="propsVisible" class="flex w-[320px] shrink-0 flex-col gap-3 overflow-y-auto border-l border-border bg-card p-4 max-lg:fixed max-lg:inset-y-0 max-lg:right-0 max-lg:top-[calc(3.5rem+var(--nav-h,0px))] max-lg:z-100 max-lg:w-[85vw] max-lg:shadow-xl max-lg:border-l-0">
         <div class="flex items-center justify-between border-b border-border pb-3">
           <h3 class="flex items-center gap-2 text-[15px] font-semibold text-foreground"><Icon name="sliders" /> 控件属性</h3>
           <Button variant="ghost" size="icon-sm" title="关闭属性面板" @click="propsVisible = false"><Icon name="x" /></Button>
@@ -138,10 +151,10 @@
     </div>
 
     <!-- 悬浮工具按钮 -->
-    <div class="fixed right-[340px] bottom-6 z-100 flex items-center gap-1 rounded-xl border border-border bg-card p-1.5 shadow-lg">
+    <div class="fixed z-100 flex items-center gap-1 rounded-xl border border-border bg-card p-1.5 shadow-lg max-lg:bottom-3 max-lg:left-1/2 max-lg:-translate-x-1/2 sm:right-[340px] sm:bottom-6">
       <div class="flex items-center rounded-lg bg-muted p-0.5" role="group" aria-label="编辑工具">
-        <Button variant="ghost" size="sm" class="h-[30px] rounded-md px-2.5 text-xs" :class="{ 'bg-card font-semibold text-primary shadow-sm': activeTool === 'edit' }" title="编辑模式（拖动控件）" @click="activeTool = 'edit'"><Icon name="mouse-pointer" /><span>编辑</span></Button>
-        <Button variant="ghost" size="sm" class="h-[30px] rounded-md px-2.5 text-xs" :class="{ 'bg-card font-semibold text-primary shadow-sm': activeTool === 'pan' }" title="拖动模式（平移画布）" @click="activeTool = 'pan'"><Icon name="hand" /><span>拖动</span></Button>
+        <Button variant="ghost" size="sm" class="h-[30px] rounded-md px-2.5 text-xs" :class="{ 'bg-card font-semibold text-primary shadow-sm': effectiveTool === 'edit' }" title="编辑模式（拖动控件）" @click="activeTool = 'edit'"><Icon name="mouse-pointer" /><span class="max-lg:hidden">编辑</span></Button>
+        <Button variant="ghost" size="sm" class="h-[30px] rounded-md px-2.5 text-xs" :class="{ 'bg-card font-semibold text-primary shadow-sm': effectiveTool === 'pan' }" title="拖动模式（平移画布）" @click="activeTool = 'pan'"><Icon name="hand" /><span class="max-lg:hidden">拖动</span></Button>
       </div>
       <div class="mx-1 h-[22px] w-px bg-border"></div>
       <div class="flex items-center gap-1">
@@ -150,8 +163,8 @@
         <Button variant="ghost" size="sm" class="h-[30px] rounded-md px-2.5 text-xs" title="放大" @click="zoomIn"><Icon name="zoom-in" /></Button>
       </div>
       <div class="mx-1 h-[22px] w-px bg-border"></div>
-      <Button variant="ghost" size="sm" class="h-[30px] rounded-md px-2.5 text-xs" @click="fitToWidth"><Icon name="maximize" /><span>适应宽度</span></Button>
-      <Button variant="ghost" size="sm" class="h-[30px] rounded-md px-2.5 text-xs" @click="applyZoom(1.0)"><Icon name="scan" /><span>1:1</span></Button>
+      <Button variant="ghost" size="sm" class="h-[30px] rounded-md px-2.5 text-xs max-sm:hidden" @click="fitToWidth"><Icon name="maximize" /><span>适应宽度</span></Button>
+      <Button variant="ghost" size="sm" class="h-[30px] rounded-md px-2.5 text-xs max-sm:hidden" @click="resetZoom"><Icon name="scan" /><span>1:1</span></Button>
     </div>
 
     <!-- 控件列表面板 -->
@@ -221,17 +234,29 @@
                 <option value="required">必填规则</option>
                 <option value="default_value">默认值规则</option>
                 <option value="validation">校验规则</option>
-                <option value="mutual_exclusion">互斥规则（一组控件互斥）</option>
-                <option value="group_exclusion">组互斥规则（多组互斥）</option>
-                <option value="trigger">触发规则（条件触发动作）</option>
+                <option value="mutual_exclusion">互斥规则</option>
+                <option value="trigger">触发规则</option>
                 <option value="value_sync">值同步规则</option>
-                <option value="arithmetic">算术规则</option>
                 <option value="auto_fill">自动填充规则</option>
               </select>
             </div>
             <div class="flex flex-col gap-1.5">
               <label class="text-xs font-medium text-foreground">规则名称（可选）</label>
               <Input type="text" v-model="ruleForm.name" placeholder="例如：姓名必填、默认勾选同意" class="h-9" />
+            </div>
+
+            <!-- 已选控件列表 -->
+            <div v-if="selectedControlIds.length > 0" class="flex flex-col gap-1.5">
+              <label class="text-xs font-medium text-foreground">
+                已选控件
+                <span class="ml-1 text-muted-foreground font-normal">({{ selectedControlIds.length }}个)</span>
+              </label>
+              <div class="flex flex-wrap gap-1.5 rounded-lg bg-muted p-2.5">
+                <span v-for="cid in selectedControlIds" :key="cid" class="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-0.5 text-xs text-foreground">
+                  {{ controlsList.find(c => c.id === cid)?.label || cid }}
+                  <button type="button" class="ml-0.5 text-muted-foreground hover:text-destructive" @click="removeSelectedControl(cid)">&times;</button>
+                </span>
+              </div>
             </div>
 
             <div v-if="controlsList.length === 0 && ruleForm.type !== 'auto_fill'" class="rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">
@@ -243,7 +268,7 @@
               <div v-if="ruleForm.type === 'required'" class="flex flex-col gap-1.5">
                 <label class="text-xs font-medium text-foreground">目标控件 (设为必填)</label>
                 <select v-model="ruleForm.requiredTarget" class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
-                  <option v-for="c in controlsList" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
+                  <option v-for="c in textControls" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
                 </select>
               </div>
 
@@ -292,28 +317,17 @@
               <div v-else-if="ruleForm.type === 'mutual_exclusion'" class="flex flex-col gap-1.5">
                 <label class="text-xs font-medium text-foreground">互斥控件组 (勾选需要互斥的控件，至少选2个)</label>
                 <div class="flex flex-col gap-1.5 rounded-lg bg-muted p-2.5">
-                  <label v-for="c in controlsList" :key="c.id" class="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+                  <label v-for="c in checkboxControls" :key="c.id" class="flex cursor-pointer items-center gap-2 text-sm text-foreground">
                     <input type="checkbox" :value="c.id" v-model="ruleForm.mutexTargets" class="h-4 w-4 accent-primary" />
                     <span>{{ c.label || c.id }} ({{ c.id }})</span>
                   </label>
                 </div>
-              </div>
-
-              <!-- 组互斥规则 -->
-              <div v-else-if="ruleForm.type === 'group_exclusion'">
-                <div v-for="(group, idx) in ruleForm.groups" :key="idx" class="rounded-[10px] border border-border bg-muted p-2.5">
-                  <div class="mb-2 flex items-center justify-between">
-                    <strong class="text-xs text-foreground">组 {{ idx + 1 }}</strong>
-                    <Button type="button" variant="ghost" size="icon-xs" class="text-muted-foreground hover:bg-destructive/10 hover:text-destructive" title="删除该组" @click="removeRuleGroup(idx)"><Icon name="x" /></Button>
-                  </div>
-                  <div class="flex flex-col gap-1.5">
-                    <label v-for="c in controlsList" :key="c.id" class="flex cursor-pointer items-center gap-2 text-sm text-foreground">
-                      <input type="checkbox" :value="c.id" v-model="ruleForm.groups[idx]" class="h-4 w-4 accent-primary" />
-                      <span>{{ c.label || c.id }} ({{ c.id }})</span>
-                    </label>
-                  </div>
-                </div>
-                <Button type="button" variant="outline" size="sm" class="mt-2 w-full border-dashed border-primary text-primary hover:bg-primary/10 hover:text-primary" @click="ruleForm.groups.push([])"><Icon name="plus" /> 添加组</Button>
+                <label class="text-xs font-medium text-foreground">默认选中项 (签署页初始自动勾选，可留空)</label>
+                <select v-model="ruleForm.mutexDefault" class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
+                  <option value="">— 不预设 —</option>
+                  <option v-for="c in controlsList.filter(x => x.customType === 'checkbox' && ruleForm.mutexTargets.includes(x.id))" :key="c.id" :value="c.id">{{ c.label || c.id }} ({{ c.id }})</option>
+                </select>
+                <p v-if="controlsList.filter(x => x.customType === 'checkbox' && ruleForm.mutexTargets.includes(x.id)).length === 0" class="text-xs text-muted-foreground">需在互斥组中包含至少一个复选框控件才可设置默认选中项</p>
               </div>
 
               <!-- 触发规则 -->
@@ -357,15 +371,15 @@
               <!-- 值同步规则 -->
               <template v-else-if="ruleForm.type === 'value_sync'">
                 <div class="flex flex-col gap-1.5">
-                  <label class="text-xs font-medium text-foreground">源控件</label>
+                  <label class="text-xs font-medium text-foreground">源控件 (文本框)</label>
                   <select v-model="ruleForm.syncSource" class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
-                    <option v-for="c in controlsList" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
+                    <option v-for="c in textControls" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
                   </select>
                 </div>
                 <div class="flex flex-col gap-1.5">
-                  <label class="text-xs font-medium text-foreground">目标控件</label>
+                  <label class="text-xs font-medium text-foreground">目标控件 (文本框)</label>
                   <select v-model="ruleForm.syncTarget" class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
-                    <option v-for="c in controlsList" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
+                    <option v-for="c in textControls" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
                   </select>
                 </div>
                 <div class="flex flex-col gap-1.5">
@@ -395,38 +409,12 @@
                 </div>
               </template>
 
-              <!-- 算术规则 -->
-              <template v-else-if="ruleForm.type === 'arithmetic'">
-                <div class="flex flex-col gap-1.5">
-                  <label class="text-xs font-medium text-foreground">源控件</label>
-                  <select v-model="ruleForm.arithSource" class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
-                    <option v-for="c in controlsList" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
-                  </select>
-                </div>
-                <div class="flex flex-col gap-1.5">
-                  <label class="text-xs font-medium text-foreground">运算</label>
-                  <select v-model="ruleForm.arithOperation" class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
-                    <option value="add">加</option>
-                    <option value="sub">减</option>
-                    <option value="mul">乘</option>
-                    <option value="div">除</option>
-                  </select>
-                </div>
-                <div class="flex flex-col gap-1.5"><label class="text-xs font-medium text-foreground">操作数</label><Input type="number" step="any" v-model="ruleForm.arithOperand" class="h-9" /></div>
-                <div class="flex flex-col gap-1.5">
-                  <label class="text-xs font-medium text-foreground">目标控件</label>
-                  <select v-model="ruleForm.arithTarget" class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
-                    <option v-for="c in controlsList" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
-                  </select>
-                </div>
-              </template>
-
               <!-- 自动填充规则 -->
               <template v-else-if="ruleForm.type === 'auto_fill'">
                 <div class="flex flex-col gap-1.5">
-                  <label class="text-xs font-medium text-foreground">目标控件</label>
+                  <label class="text-xs font-medium text-foreground">目标控件 (文本框)</label>
                   <select v-model="ruleForm.fillTarget" class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
-                    <option v-for="c in controlsList" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
+                    <option v-for="c in textControls" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
                   </select>
                 </div>
                 <div class="flex flex-col gap-1.5">
@@ -461,18 +449,82 @@
         </form>
       </div>
     </div>
+
+    <!-- 右键菜单 -->
+    <Teleport to="body">
+      <div v-if="contextMenu.visible" data-context-menu class="fixed z-300 min-w-[160px] overflow-hidden rounded-xl border border-border bg-card p-1 shadow-xl"
+           :style="{ left: contextMenu.x + 'px', top: contextMenu.y + 'px' }"
+           @click.stop @contextmenu.prevent>
+        <template v-if="contextMenu.hasSelection">
+          <div class="px-2.5 py-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">规则设置</div>
+          <!-- 文本框规则 -->
+          <template v-if="contextMenu.hasTextbox">
+            <button class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-foreground transition-colors hover:bg-primary/10 hover:text-primary" @click="contextMenuAction('ruleRequired')">
+              <Icon name="alert" :size="15" /> 必填
+            </button>
+            <button class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-foreground transition-colors hover:bg-primary/10 hover:text-primary" @click="contextMenuAction('ruleDefault')">
+              <Icon name="pencil" :size="15" /> 默认值
+            </button>
+            <button class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-foreground transition-colors hover:bg-primary/10 hover:text-primary" @click="contextMenuAction('ruleValidation')">
+              <Icon name="check" :size="15" /> 校验
+            </button>
+            <button class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-foreground transition-colors hover:bg-primary/10 hover:text-primary" @click="contextMenuAction('ruleTrigger')">
+              <Icon name="eye" :size="15" /> 触发
+            </button>
+            <button class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-foreground transition-colors hover:bg-primary/10 hover:text-primary" @click="contextMenuAction('ruleSync')">
+              <Icon name="arrow-right" :size="15" /> 值同步
+            </button>
+            <button class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-foreground transition-colors hover:bg-primary/10 hover:text-primary" @click="contextMenuAction('ruleAutoFill')">
+              <Icon name="file-check" :size="15" /> 自动填充
+            </button>
+          </template>
+          <!-- 复选框规则 -->
+          <template v-if="contextMenu.hasCheckbox && !contextMenu.hasTextbox">
+            <button class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-foreground transition-colors hover:bg-primary/10 hover:text-primary" @click="contextMenuAction('ruleDefault')">
+              <Icon name="pencil" :size="15" /> 默认值
+            </button>
+            <button class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-foreground transition-colors hover:bg-primary/10 hover:text-primary" @click="contextMenuAction('ruleMutex')">
+              <Icon name="check-square" :size="15" /> 互斥
+            </button>
+            <button class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-foreground transition-colors hover:bg-primary/10 hover:text-primary" @click="contextMenuAction('ruleTrigger')">
+              <Icon name="eye" :size="15" /> 触发
+            </button>
+          </template>
+          <!-- 混合选中：只显示通用规则 -->
+          <template v-if="contextMenu.hasTextbox && contextMenu.hasCheckbox">
+            <button class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-foreground transition-colors hover:bg-primary/10 hover:text-primary" @click="contextMenuAction('ruleDefault')">
+              <Icon name="pencil" :size="15" /> 默认值
+            </button>
+            <button class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-foreground transition-colors hover:bg-primary/10 hover:text-primary" @click="contextMenuAction('ruleTrigger')">
+              <Icon name="eye" :size="15" /> 触发
+            </button>
+          </template>
+          <div class="my-1 h-px bg-border"></div>
+          <button class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-destructive transition-colors hover:bg-destructive/10" @click="contextMenuAction('delete')">
+            <Icon name="trash" :size="15" /> 删除
+          </button>
+        </template>
+        <template v-else>
+          <button class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-foreground transition-colors hover:bg-primary/10 hover:text-primary" @click="contextMenuAction('addTextbox')">
+            <Icon name="type" :size="15" /> 添加文本框
+          </button>
+          <button class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-foreground transition-colors hover:bg-primary/10 hover:text-primary" @click="contextMenuAction('addCheckbox')">
+            <Icon name="check-square" :size="15" /> 添加复选框
+          </button>
+        </template>
+      </div>
+    </Teleport>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { fabric } from 'fabric'
 import { api } from '@/api'
 import Icon from '@/components/Icon.vue'
-import SiteNav from '@/components/SiteNav.vue'
-import { useHideOnScroll } from '@/composables/useHideOnScroll'
-import { useToast } from '@/composables/useToast'
+import { showToast } from '@/composables/useToast'
+import { useConfirm } from '@/composables/useConfirm'
 import type { Rule as TemplateRule, Template } from '@/types'
 import {
   applyControlsToCanvas,
@@ -510,11 +562,8 @@ interface ControlListItem {
 
 const canvasEl = ref<HTMLCanvasElement | null>(null)
 const scrollContainer = ref<HTMLElement | null>(null)
-const navWrapEl = ref<HTMLElement | null>(null)
 let canvas: fabric.Canvas | null = null
 let selectedObj: EditorControlObject | null = null
-
-useHideOnScroll(scrollContainer, navWrapEl, 8)
 
 const builtinFonts = [{ id: 'Arial', name: '系统默认 (Arial)' }]
 const fontList = ref<{ id: string; display_name: string }[]>([])
@@ -523,26 +572,34 @@ const zoomPercent = ref('100%')
 const bgImageUrl = ref<string | null>(null)
 const enableSnapping = ref(true)
 const isSpacePressed = ref(false)
+const isAltPressed = ref(false)
 let originalWidth = 800
 let originalHeight = 1100
 let currentZoom = 1.0
 
-let isPanning = false
-let panStartX = 0
-let panStartY = 0
-let lastVpt: number[] = [1, 0, 0, 1, 0, 0]
+const boardEl = ref<HTMLElement | null>(null)
+const boardOffset = reactive({ x: 0, y: 0 })
+let isDraggingBoard = false
+const contextMenu = reactive({ visible: false, x: 0, y: 0, hasSelection: false, canvasX: 0, canvasY: 0, hasTextbox: false, hasCheckbox: false })
+let dragStartX = 0
+let dragStartY = 0
+let dragStartOffsetX = 0
+let dragStartOffsetY = 0
 
 const rules = ref<RuleItem[]>([])
 const editingRuleId = ref<string | null>(null)
+const selectedControlIds = ref<string[]>([])
 const controlsList = ref<ControlListItem[]>([])
 const controlListVisible = ref(false)
 const rulesPanelVisible = ref(false)
+const leftSidebarOpen = ref(false)
 const ruleModalOpen = ref(false)
 const ruleModalTitle = ref('添加规则')
 const propsVisible = ref(false)
 const showTextProps = ref(false)
 const selectedFile = ref<File | null>(null)
 const activeTool = ref<'edit' | 'pan'>('edit')
+const effectiveTool = computed(() => (isSpacePressed.value || isAltPressed.value) ? 'pan' : activeTool.value)
 const panelPos = reactive({
   controlList: { left: 100, top: 100 },
   rules: { left: 100, top: 100 },
@@ -583,7 +640,7 @@ const ruleForm = reactive({
   maxLength: '',
   pattern: '',
   mutexTargets: [] as string[],
-  groups: [] as string[][],
+  mutexDefault: '',
   triggerSource: '',
   triggerCondition: 'checked',
   triggerValue: '',
@@ -594,16 +651,12 @@ const ruleForm = reactive({
   syncDirection: 'one_way',
   syncTransform: '',
   syncTransformCustom: '',
-  arithSource: '',
-  arithOperation: 'add',
-  arithOperand: '0',
-  arithTarget: '',
   fillTarget: '',
   fillSource: 'system.date',
   fillFormat: 'YYYY-MM-DD',
 })
 
-const { showToast } = useToast()
+const { confirm } = useConfirm()
 
 interface FontOption {
   value: string
@@ -647,6 +700,7 @@ function onFontDocMousedown(e: MouseEvent) {
 }
 
 const textControls = computed(() => controlsList.value.filter(c => c.customType === 'textbox'))
+const checkboxControls = computed(() => controlsList.value.filter(c => c.customType === 'checkbox'))
 
 const defaultTargetType = computed(() => {
   const c = controlsList.value.find(x => x.id === ruleForm.defaultTarget)
@@ -693,10 +747,23 @@ function applyZoom(z: number) {
   canvas.renderAll()
 }
 
+function centerBoard() {
+  const sc = scrollContainer.value
+  const board = boardEl.value
+  if (!sc || !board) return
+  const boardW = board.offsetWidth
+  const boardH = board.offsetHeight
+  boardOffset.x = Math.max(0, (sc.clientWidth - boardW) / 2)
+  boardOffset.y = Math.max(0, (sc.clientHeight - boardH) / 2)
+  sc.scrollLeft = 0
+  sc.scrollTop = 0
+}
+
 function fitToWidth() {
   if (!scrollContainer.value) return
   const available = scrollContainer.value.clientWidth - 200
   applyZoom(available / originalWidth)
+  nextTick(centerBoard)
 }
 
 function createCanvas(w: number, h: number) {
@@ -705,6 +772,7 @@ function createCanvas(w: number, h: number) {
   if (!el) return
   canvas = setupCanvas(el, w, h, () => enableSnapping.value)
   bindCanvasEvents(canvas)
+  nextTick(centerBoard)
 }
 
 function loadBackground(url: string, w: number, h: number) {
@@ -716,10 +784,11 @@ function loadBackground(url: string, w: number, h: number) {
     console.warn('背景图加载失败', err)
   })
   fitToWidth()
-  if (scrollContainer.value) {
-    scrollContainer.value.scrollLeft = 0
-    scrollContainer.value.scrollTop = 0
-  }
+}
+
+function resetZoom() {
+  applyZoom(1.0)
+  nextTick(centerBoard)
 }
 
 function zoomIn() {
@@ -742,35 +811,111 @@ function onWheel(e: fabric.IEvent) {
 function onCanvasMouseDown(e: fabric.IEvent) {
   const evt = e.e as MouseEvent
   if (activeTool.value === 'pan' || evt.altKey || evt.button === 1 || isSpacePressed.value) {
-    isPanning = true
+    isDraggingBoard = true
     if (canvas) {
       canvas.defaultCursor = 'grabbing'
       canvas.selection = false
     }
-    panStartX = evt.clientX
-    panStartY = evt.clientY
-    lastVpt = canvas?.viewportTransform?.slice() || [1, 0, 0, 1, 0, 0]
+    dragStartX = evt.clientX
+    dragStartY = evt.clientY
+    dragStartOffsetX = boardOffset.x
+    dragStartOffsetY = boardOffset.y
+    if (evt.button === 1) evt.preventDefault()
   }
 }
 
 function onWindowMouseMove(evt: MouseEvent) {
-  if (!isPanning || !canvas) return
-  const dx = evt.clientX - panStartX
-  const dy = evt.clientY - panStartY
-  canvas.viewportTransform = [
-    lastVpt[0], lastVpt[1], lastVpt[2], lastVpt[3],
-    lastVpt[4] + dx, lastVpt[5] + dy
-  ]
-  canvas.requestRenderAll()
+  if (!isDraggingBoard) return
+  const dx = evt.clientX - dragStartX
+  const dy = evt.clientY - dragStartY
+  boardOffset.x = dragStartOffsetX + dx
+  boardOffset.y = dragStartOffsetY + dy
 }
 
 function onWindowMouseUp() {
-  isPanning = false
+  isDraggingBoard = false
   if (canvas) {
     canvas.defaultCursor = activeTool.value === 'pan' ? 'grab' : 'default'
     canvas.selection = activeTool.value === 'edit'
   }
 }
+
+function getSelectedControlIds(): string[] {
+  if (!canvas) return []
+  const active = canvas.getActiveObject()
+  if (!active) return []
+  if ((active as fabric.ActiveSelection).type === 'activeSelection') {
+    return (active as fabric.ActiveSelection)
+      .getObjects()
+      .map((o) => (o as unknown as EditorControlObject).id)
+      .filter((id): id is string => !!id)
+  }
+  const id = (active as unknown as EditorControlObject).id
+  return id ? [id] : []
+}
+
+function getSelectedControls(): EditorControlObject[] {
+  if (!canvas) return []
+  const active = canvas.getActiveObject()
+  if (!active) return []
+  if ((active as fabric.ActiveSelection).type === 'activeSelection') {
+    return (active as fabric.ActiveSelection)
+      .getObjects()
+      .filter((o) => !!(o as unknown as EditorControlObject).id) as unknown as EditorControlObject[]
+  }
+  const id = (active as unknown as EditorControlObject).id
+  if (!id) return []
+  return [active as unknown as EditorControlObject]
+}
+
+function openRuleModalForSelection(type: string) {
+  const ids = getSelectedControlIds()
+  if (!ids.length) { showToast('请先选中控件', 'error'); return }
+  openRuleModal(null, ids, type)
+}
+
+function removeSelectedControl(cid: string) {
+  selectedControlIds.value = selectedControlIds.value.filter(id => id !== cid)
+  if (selectedControlIds.value.length === 0) {
+    showToast('至少需要保留一个控件', 'error')
+    selectedControlIds.value = [cid]
+  }
+}
+
+function contextMenuAction(action: string) {
+  contextMenu.visible = false
+  if (action === 'addTextbox') {
+    addControl('textbox', contextMenu.canvasX, contextMenu.canvasY)
+  } else if (action === 'addCheckbox') {
+    addControl('checkbox', contextMenu.canvasX, contextMenu.canvasY)
+  } else if (action === 'delete') {
+    deleteSelected()
+  } else if (action === 'ruleRequired') {
+    openRuleModalForSelection('required')
+  } else if (action === 'ruleDefault') {
+    openRuleModalForSelection('default_value')
+  } else if (action === 'ruleValidation') {
+    openRuleModalForSelection('validation')
+  } else if (action === 'ruleMutex') {
+    openRuleModalForSelection('mutual_exclusion')
+  } else if (action === 'ruleTrigger') {
+    openRuleModalForSelection('trigger')
+  } else if (action === 'ruleSync') {
+    openRuleModalForSelection('value_sync')
+  } else if (action === 'ruleAutoFill') {
+    openRuleModalForSelection('auto_fill')
+  }
+}
+
+function onDocClick(e: MouseEvent) {
+  if (contextMenuJustOpened) return
+  const target = e.target as HTMLElement
+  if (!target.closest('[data-context-menu]')) {
+    contextMenu.visible = false
+  }
+}
+
+let contextMenuJustOpened = false
 
 function onDblClick(e: fabric.IEvent) {
   const obj = e.target as unknown as EditorControlObject
@@ -795,12 +940,23 @@ function onTextChanged(e: fabric.IEvent) {
 
 function onKeyDown(e: KeyboardEvent) {
   if (e.code === 'Space') isSpacePressed.value = true
-  if (e.key === 'Escape' && fontDropdownOpen.value) {
-    fontDropdownOpen.value = false
-    return
+  if (e.code === 'AltLeft' || e.code === 'AltRight') {
+    isAltPressed.value = true
+    if (canvas && activeTool.value === 'edit') {
+      canvas.defaultCursor = 'grab'
+      canvas.selection = false
+      canvas.getObjects().forEach((obj) => {
+        if ((obj as unknown as EditorControlObject).id === 'guide') return
+        obj.set({ selectable: false, evented: false })
+      })
+    }
   }
   if (e.key === 'Escape' && ruleModalOpen.value) {
     closeRuleModal()
+    return
+  }
+  if (e.key === 'Escape' && fontDropdownOpen.value) {
+    fontDropdownOpen.value = false
     return
   }
   if (!canvas) return
@@ -834,6 +990,18 @@ function onKeyDown(e: KeyboardEvent) {
 
 function onKeyUp(e: KeyboardEvent) {
   if (e.code === 'Space') isSpacePressed.value = false
+  if ((e.code === 'AltLeft' || e.code === 'AltRight') && !isDraggingBoard) {
+    isAltPressed.value = false
+    if (canvas && activeTool.value === 'edit') {
+      canvas.defaultCursor = 'default'
+      canvas.selection = true
+      canvas.getObjects().forEach((obj) => {
+        if ((obj as unknown as EditorControlObject).id === 'guide') return
+        obj.set({ selectable: true, evented: true })
+      })
+      canvas.renderAll()
+    }
+  }
 }
 
 function bindCanvasEvents(cv: fabric.Canvas) {
@@ -851,6 +1019,41 @@ function bindCanvasEvents(cv: fabric.Canvas) {
   cv.on('object:added', refreshControlList)
   cv.on('object:removed', refreshControlList)
   cv.on('object:modified', refreshControlList)
+  const scrollEl = scrollContainer.value
+  if (scrollEl) {
+    scrollEl.addEventListener('contextmenu', (evt: MouseEvent) => {
+      evt.preventDefault()
+      contextMenu.x = evt.clientX
+      contextMenu.y = evt.clientY
+      const pointer = cv.restorePointerVpt(new fabric.Point(evt.clientX, evt.clientY))
+      const boardRect = boardEl.value?.getBoundingClientRect()
+      if (boardRect) {
+        contextMenu.canvasX = (evt.clientX - boardRect.left) / currentZoom
+        contextMenu.canvasY = (evt.clientY - boardRect.top) / currentZoom
+      }
+      const active = cv.getActiveObject()
+      contextMenu.hasSelection = !!active
+      if (active) {
+        const objs = (active as fabric.ActiveSelection).type === 'activeSelection'
+          ? (active as fabric.ActiveSelection).getObjects()
+          : [active]
+        let hasT = false, hasC = false
+        for (const o of objs) {
+          const ctrl = o as unknown as EditorControlObject
+          if (ctrl.customType === 'textbox') hasT = true
+          else if (ctrl.customType === 'checkbox') hasC = true
+        }
+        contextMenu.hasTextbox = hasT
+        contextMenu.hasCheckbox = hasC
+      } else {
+        contextMenu.hasTextbox = false
+        contextMenu.hasCheckbox = false
+      }
+      contextMenu.visible = true
+      contextMenuJustOpened = true
+      setTimeout(() => { contextMenuJustOpened = false }, 50)
+    })
+  }
 }
 
 function showProps(obj: fabric.Object) {
@@ -931,7 +1134,7 @@ function deleteSelected() {
   }
 }
 
-function addControl(type: 'textbox' | 'checkbox') {
+function addControl(type: 'textbox' | 'checkbox', x?: number, y?: number) {
   if (!bgImageUrl.value) {
     showToast('请先上传底图文件', 'error')
     return
@@ -939,12 +1142,13 @@ function addControl(type: 'textbox' | 'checkbox') {
   if (!canvas) return
   let obj: EditorControlObject
   if (type === 'textbox') {
-    obj = addTextControl(canvas, fontList.value, builtinFonts)
+    obj = addTextControl(canvas, fontList.value, builtinFonts, x, y)
   } else {
-    obj = addCheckboxControl(canvas)
+    obj = addCheckboxControl(canvas, x, y)
   }
   canvas.setActiveObject(obj)
   canvas.renderAll()
+  leftSidebarOpen.value = false
   applyRulesToControls(canvas, rules.value)
   refreshControlList()
 }
@@ -961,11 +1165,12 @@ function selectControlFromList(id: string) {
 function deleteControlFromList(id: string) {
   const obj = getObjectById(id)
   if (!obj || !canvas) return
-  if (confirm(`确定删除控件"${(obj as unknown as EditorControlObject).label || id}"吗？`)) {
-    canvas.remove(obj)
-    if (canvas.getActiveObject() === obj) hideProps()
+  confirm(`确定删除控件"${(obj as unknown as EditorControlObject).label || id}"吗？`, '删除控件').then(ok => {
+    if (!ok) return
+    canvas!.remove(obj)
+    if (canvas!.getActiveObject() === obj) hideProps()
     refreshControlList()
-  }
+  })
 }
 
 function toggleControlList() {
@@ -1017,8 +1222,6 @@ function getRuleDescription(rule: RuleItem): string {
       return `控件 ${rule.target} 校验: ${rule.validationType} ${rule.minLength ? `最小${rule.minLength}` : ''} ${rule.maxLength ? `最大${rule.maxLength}` : ''}`
     case 'mutual_exclusion':
       return `互斥控件: ${(rule.targets || []).join(', ')}`
-    case 'group_exclusion':
-      return `组互斥: ${(rule.groups || []).map(g => `[${(g || []).join(',')}]`).join(' vs ')}`
     case 'trigger': {
       const condText =
         rule.condition === 'checked'
@@ -1030,8 +1233,6 @@ function getRuleDescription(rule: RuleItem): string {
     }
     case 'value_sync':
       return `${rule.source} → ${rule.target} (${rule.direction}) ${rule.transform ? `变换: ${rule.transform}` : ''}`
-    case 'arithmetic':
-      return `${rule.source} ${rule.operation} ${rule.operand} → ${rule.target}`
     case 'auto_fill':
       return `${rule.target} 自动填充 ${rule.source} (格式: ${rule.format || '默认'})`
     default:
@@ -1050,7 +1251,7 @@ function resetRuleForm() {
   ruleForm.maxLength = ''
   ruleForm.pattern = ''
   ruleForm.mutexTargets = []
-  ruleForm.groups = [[]]
+  ruleForm.mutexDefault = ''
   ruleForm.triggerSource = ''
   ruleForm.triggerCondition = 'checked'
   ruleForm.triggerValue = ''
@@ -1061,10 +1262,6 @@ function resetRuleForm() {
   ruleForm.syncDirection = 'one_way'
   ruleForm.syncTransform = ''
   ruleForm.syncTransformCustom = ''
-  ruleForm.arithSource = ''
-  ruleForm.arithOperation = 'add'
-  ruleForm.arithOperand = '0'
-  ruleForm.arithTarget = ''
   ruleForm.fillTarget = ''
   ruleForm.fillSource = 'system.date'
   ruleForm.fillFormat = 'YYYY-MM-DD'
@@ -1095,9 +1292,7 @@ function fillRuleForm(rule: RuleItem) {
       break
     case 'mutual_exclusion':
       ruleForm.mutexTargets = [...(rule.targets || [])]
-      break
-    case 'group_exclusion':
-      ruleForm.groups = (rule.groups || []).map(g => [...g])
+      ruleForm.mutexDefault = rule.defaultTarget || ''
       break
     case 'trigger':
       ruleForm.triggerSource = rule.source || ''
@@ -1122,12 +1317,6 @@ function fillRuleForm(rule: RuleItem) {
         }
       }
       break
-    case 'arithmetic':
-      ruleForm.arithSource = rule.source || ''
-      ruleForm.arithOperation = rule.operation || 'add'
-      ruleForm.arithOperand = rule.operand != null ? String(rule.operand) : '0'
-      ruleForm.arithTarget = rule.target || ''
-      break
     case 'auto_fill':
       ruleForm.fillTarget = rule.target || ''
       ruleForm.fillSource = rule.source || 'system.date'
@@ -1136,17 +1325,55 @@ function fillRuleForm(rule: RuleItem) {
   }
 }
 
-function openRuleModal(ruleId: string | null = null) {
+function openRuleModal(ruleId: string | null = null, prefillControlIds: string | string[] | null = null, prefillType: string | null = null) {
   refreshControlList()
   editingRuleId.value = ruleId
+  const ids = Array.isArray(prefillControlIds) ? prefillControlIds : prefillControlIds ? [prefillControlIds] : []
+  selectedControlIds.value = [...ids]
   const rule = ruleId ? rules.value.find(r => r.id === ruleId) : null
   if (rule) {
     ruleModalTitle.value = '编辑规则'
     fillRuleForm(rule)
+    if (rule.type === 'mutual_exclusion' && rule.targets) {
+      selectedControlIds.value = [...rule.targets]
+    } else if (rule.target) {
+      selectedControlIds.value = [rule.target]
+    }
   } else {
     ruleModalTitle.value = '添加规则'
     resetRuleForm()
-    ruleForm.type = 'required'
+    ruleForm.type = prefillType || 'required'
+    if (ids.length === 1) {
+      const cid = ids[0]
+      switch (prefillType) {
+        case 'auto_fill': ruleForm.fillTarget = cid; break
+        case 'default_value': ruleForm.defaultTarget = cid; break
+        case 'validation': ruleForm.validationTarget = cid; break
+        case 'trigger': ruleForm.triggerSource = cid; break
+        case 'value_sync': ruleForm.syncSource = cid; break
+        case 'mutual_exclusion': ruleForm.mutexTargets = [...ids]; ruleForm.mutexDefault = cid; break
+        default: ruleForm.requiredTarget = cid; break
+      }
+    } else if (ids.length > 1) {
+      switch (prefillType) {
+        case 'mutual_exclusion':
+          ruleForm.mutexTargets = [...ids]
+          ruleForm.mutexDefault = ids[0]
+          break
+        case 'required':
+          ruleForm.requiredTarget = ids[0]
+          break
+        case 'trigger':
+          ruleForm.triggerSource = ids[0]
+          break
+        case 'value_sync':
+          ruleForm.syncSource = ids[0]
+          break
+        default:
+          ruleForm.requiredTarget = ids[0]
+          break
+      }
+    }
   }
   prefillRuleTarget()
   ruleModalOpen.value = true
@@ -1157,16 +1384,12 @@ function closeRuleModal() {
   editingRuleId.value = null
 }
 
-function removeRuleGroup(idx: number) {
-  ruleForm.groups.splice(idx, 1)
-}
-
 function prefillRuleTarget() {
   const first = controlsList.value[0]
   const firstText = textControls.value[0]
   switch (ruleForm.type) {
     case 'required':
-      if (!ruleForm.requiredTarget) ruleForm.requiredTarget = first?.id || ''
+      if (!ruleForm.requiredTarget) ruleForm.requiredTarget = firstText?.id || ''
       break
     case 'default_value':
       if (!ruleForm.defaultTarget) ruleForm.defaultTarget = first?.id || ''
@@ -1179,12 +1402,8 @@ function prefillRuleTarget() {
       if (!ruleForm.triggerTarget) ruleForm.triggerTarget = first?.id || ''
       break
     case 'value_sync':
-      if (!ruleForm.syncSource) ruleForm.syncSource = first?.id || ''
-      if (!ruleForm.syncTarget) ruleForm.syncTarget = first?.id || ''
-      break
-    case 'arithmetic':
-      if (!ruleForm.arithSource) ruleForm.arithSource = first?.id || ''
-      if (!ruleForm.arithTarget) ruleForm.arithTarget = first?.id || ''
+      if (!ruleForm.syncSource) ruleForm.syncSource = firstText?.id || ''
+      if (!ruleForm.syncTarget) ruleForm.syncTarget = firstText?.id || ''
       break
     case 'auto_fill':
       if (!ruleForm.fillTarget) ruleForm.fillTarget = first?.id || ''
@@ -1199,142 +1418,178 @@ function onRuleTypeChange() {
 
 function saveRule() {
   if (!canvas) return
-  const newRule: RuleItem = {
-    id:
-      editingRuleId.value ||
-      'rule_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
-    type: ruleForm.type,
-    name: ruleForm.name || undefined,
-  }
-
-  switch (ruleForm.type) {
-    case 'required': {
-      const target = ruleForm.requiredTarget
-      if (!target) {
-        showToast('请选择目标控件')
-        return
-      }
-      newRule.target = target
-      break
-    }
-    case 'default_value': {
-      const defaultTarget = ruleForm.defaultTarget
-      const targetCtrl = controlsList.value.find(c => c.id === defaultTarget)
-      let defaultValue: unknown
-      if (targetCtrl && targetCtrl.customType === 'checkbox') {
-        defaultValue = ruleForm.defaultCheckbox === 'true'
-      } else {
-        defaultValue = ruleForm.defaultText
-      }
-      newRule.target = defaultTarget
-      newRule.defaultValue = defaultValue
-      newRule.targetCtrlType = targetCtrl?.customType
-      break
-    }
-    case 'validation': {
-      const valTarget = ruleForm.validationTarget
-      const validationType = ruleForm.validationType
-      if (!valTarget) {
-        showToast('请选择目标控件')
-        return
-      }
-      newRule.target = valTarget
-      newRule.validationType = validationType
-      if (ruleForm.minLength) newRule.minLength = parseInt(ruleForm.minLength, 10)
-      if (ruleForm.maxLength) newRule.maxLength = parseInt(ruleForm.maxLength, 10)
-      if (validationType === 'regex' && ruleForm.pattern) newRule.pattern = ruleForm.pattern
-      break
-    }
-    case 'mutual_exclusion': {
-      if (ruleForm.mutexTargets.length < 2) {
-        showToast('请至少选择2个控件')
-        return
-      }
-      newRule.targets = [...ruleForm.mutexTargets]
-      break
-    }
-    case 'group_exclusion': {
-      const groups = ruleForm.groups
-      if (groups.length < 2) {
-        showToast('至少需要2个组')
-        return
-      }
-      const validGroups = groups.filter(g => g.length > 0)
-      if (validGroups.length < 2) {
-        showToast('每个组至少包含一个控件')
-        return
-      }
-      newRule.groups = validGroups
-      break
-    }
-    case 'trigger': {
-      const source = ruleForm.triggerSource
-      const triggerTarget = ruleForm.triggerTarget
-      if (!source || !triggerTarget) {
-        showToast('请选择源控件和目标控件')
-        return
-      }
-      newRule.source = source
-      newRule.condition = ruleForm.triggerCondition
-      newRule.action = ruleForm.triggerAction
-      newRule.target = triggerTarget
-      if (ruleForm.triggerCondition === 'valueEqual') {
-        if (ruleForm.triggerValue === '') {
-          showToast('请输入比较值')
-          return
-        }
-        newRule.value = ruleForm.triggerValue
-      }
-      break
-    }
-    case 'value_sync': {
-      const syncSource = ruleForm.syncSource
-      const syncTarget = ruleForm.syncTarget
-      if (!syncSource || !syncTarget) {
-        showToast('请选择源和目标控件')
-        return
-      }
-      newRule.source = syncSource
-      newRule.target = syncTarget
-      newRule.direction = ruleForm.syncDirection
-      let transform = ruleForm.syncTransform
-      if (transform === 'custom') transform = ruleForm.syncTransformCustom
-      if (transform) newRule.transform = transform
-      break
-    }
-    case 'arithmetic': {
-      const operand = parseFloat(ruleForm.arithOperand)
-      if (isNaN(operand)) {
-        showToast('操作数必须是数字')
-        return
-      }
-      newRule.source = ruleForm.arithSource
-      newRule.operation = ruleForm.arithOperation
-      newRule.operand = operand
-      newRule.target = ruleForm.arithTarget
-      break
-    }
-    case 'auto_fill': {
-      newRule.target = ruleForm.fillTarget
-      newRule.source = ruleForm.fillSource
-      if (ruleForm.fillFormat) newRule.format = ruleForm.fillFormat
-      break
-    }
-  }
 
   if (editingRuleId.value) {
+    const newRule: RuleItem = {
+      id: editingRuleId.value,
+      type: ruleForm.type,
+      name: ruleForm.name || undefined,
+    }
+    switch (ruleForm.type) {
+      case 'required': {
+        const target = ruleForm.requiredTarget
+        if (!target) { showToast('请选择目标控件'); return }
+        newRule.target = target
+        break
+      }
+      case 'default_value': {
+        const defaultTarget = ruleForm.defaultTarget
+        const targetCtrl = controlsList.value.find(c => c.id === defaultTarget)
+        let defaultValue: unknown
+        if (targetCtrl && targetCtrl.customType === 'checkbox') {
+          defaultValue = ruleForm.defaultCheckbox === 'true'
+        } else {
+          defaultValue = ruleForm.defaultText
+        }
+        newRule.target = defaultTarget
+        newRule.defaultValue = defaultValue
+        newRule.targetCtrlType = targetCtrl?.customType
+        break
+      }
+      case 'validation': {
+        const valTarget = ruleForm.validationTarget
+        if (!valTarget) { showToast('请选择目标控件'); return }
+        newRule.target = valTarget
+        newRule.validationType = ruleForm.validationType
+        if (ruleForm.minLength) newRule.minLength = parseInt(ruleForm.minLength, 10)
+        if (ruleForm.maxLength) newRule.maxLength = parseInt(ruleForm.maxLength, 10)
+        if (ruleForm.validationType === 'regex' && ruleForm.pattern) newRule.pattern = ruleForm.pattern
+        break
+      }
+      case 'mutual_exclusion': {
+        if (ruleForm.mutexTargets.length < 2) { showToast('请至少选择2个控件'); return }
+        newRule.targets = [...ruleForm.mutexTargets]
+        newRule.defaultTarget = ruleForm.mutexDefault || undefined
+        break
+      }
+      case 'trigger': {
+        const source = ruleForm.triggerSource
+        const triggerTarget = ruleForm.triggerTarget
+        if (!source || !triggerTarget) { showToast('请选择源控件和目标控件'); return }
+        newRule.source = source
+        newRule.condition = ruleForm.triggerCondition
+        newRule.action = ruleForm.triggerAction
+        newRule.target = triggerTarget
+        if (ruleForm.triggerCondition === 'valueEqual') {
+          if (ruleForm.triggerValue === '') { showToast('请输入比较值'); return }
+          newRule.value = ruleForm.triggerValue
+        }
+        break
+      }
+      case 'value_sync': {
+        const syncSource = ruleForm.syncSource
+        const syncTarget = ruleForm.syncTarget
+        if (!syncSource || !syncTarget) { showToast('请选择源和目标控件'); return }
+        newRule.source = syncSource
+        newRule.target = syncTarget
+        newRule.direction = ruleForm.syncDirection
+        let transform = ruleForm.syncTransform
+        if (transform === 'custom') transform = ruleForm.syncTransformCustom
+        if (transform) newRule.transform = transform
+        break
+      }
+      case 'auto_fill': {
+        newRule.target = ruleForm.fillTarget
+        newRule.source = ruleForm.fillSource
+        if (ruleForm.fillFormat) newRule.format = ruleForm.fillFormat
+        break
+      }
+    }
     const index = rules.value.findIndex(r => r.id === editingRuleId.value)
     if (index !== -1) rules.value[index] = newRule
   } else {
-    rules.value.push(newRule)
+    const ids = selectedControlIds.value
+    if (ruleForm.type === 'required') {
+      let added = 0
+      for (const id of ids) {
+        const exists = rules.value.some(r => r.type === 'required' && r.target === id)
+        if (exists) continue
+        rules.value.push({
+          id: 'rule_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+          type: 'required',
+          name: ruleForm.name || undefined,
+          target: id,
+        })
+        added++
+      }
+      if (added === 0) { showToast('所选控件已有必填规则', 'info'); closeRuleModal(); return }
+    } else if (ruleForm.type === 'mutual_exclusion') {
+      if (ids.length < 2) { showToast('互斥规则需要至少2个控件'); return }
+      rules.value.push({
+        id: 'rule_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+        type: 'mutual_exclusion',
+        name: ruleForm.name || undefined,
+        targets: [...ids],
+        defaultTarget: ruleForm.mutexDefault || ids[0],
+      })
+    } else {
+      const newRule: RuleItem = {
+        id: 'rule_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+        type: ruleForm.type,
+        name: ruleForm.name || undefined,
+      }
+      const cid = ids[0]
+      switch (ruleForm.type) {
+        case 'default_value': {
+          const targetCtrl = controlsList.value.find(c => c.id === cid)
+          let defaultValue: unknown
+          if (targetCtrl && targetCtrl.customType === 'checkbox') {
+            defaultValue = ruleForm.defaultCheckbox === 'true'
+          } else {
+            defaultValue = ruleForm.defaultText
+          }
+          newRule.target = cid
+          newRule.defaultValue = defaultValue
+          newRule.targetCtrlType = targetCtrl?.customType
+          break
+        }
+        case 'validation': {
+          newRule.target = cid
+          newRule.validationType = ruleForm.validationType
+          if (ruleForm.minLength) newRule.minLength = parseInt(ruleForm.minLength, 10)
+          if (ruleForm.maxLength) newRule.maxLength = parseInt(ruleForm.maxLength, 10)
+          if (ruleForm.validationType === 'regex' && ruleForm.pattern) newRule.pattern = ruleForm.pattern
+          break
+        }
+        case 'trigger': {
+          const source = ruleForm.triggerSource || cid
+          const triggerTarget = ruleForm.triggerTarget || cid
+          newRule.source = source
+          newRule.condition = ruleForm.triggerCondition
+          newRule.action = ruleForm.triggerAction
+          newRule.target = triggerTarget
+          if (ruleForm.triggerCondition === 'valueEqual') {
+            if (ruleForm.triggerValue === '') { showToast('请输入比较值'); return }
+            newRule.value = ruleForm.triggerValue
+          }
+          break
+        }
+        case 'value_sync': {
+          newRule.source = ruleForm.syncSource || cid
+          newRule.target = ruleForm.syncTarget || cid
+          newRule.direction = ruleForm.syncDirection
+          let transform = ruleForm.syncTransform
+          if (transform === 'custom') transform = ruleForm.syncTransformCustom
+          if (transform) newRule.transform = transform
+          break
+        }
+        case 'auto_fill': {
+          newRule.target = ruleForm.fillTarget || cid
+          newRule.source = ruleForm.fillSource
+          if (ruleForm.fillFormat) newRule.format = ruleForm.fillFormat
+          break
+        }
+      }
+      rules.value.push(newRule)
+    }
   }
   refreshRulesAndApply()
   closeRuleModal()
   showToast('规则已保存并应用', 'success')
 }
 
-function deleteRule(ruleId: string) {
-  if (!confirm('确定删除此规则吗？')) return
+async function deleteRule(ruleId: string) {
+  if (!await confirm('确定删除此规则吗？', '删除规则')) return
   rules.value = rules.value.filter(r => r.id !== ruleId)
   refreshRulesAndApply()
   showToast('规则已删除', 'success')
@@ -1535,6 +1790,7 @@ onMounted(() => {
   window.addEventListener('mousemove', onWindowMouseMove)
   window.addEventListener('mouseup', onWindowMouseUp)
   document.addEventListener('mousedown', onFontDocMousedown)
+  document.addEventListener('mousedown', onDocClick)
   init()
 })
 
@@ -1544,6 +1800,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('mousemove', onWindowMouseMove)
   window.removeEventListener('mouseup', onWindowMouseUp)
   document.removeEventListener('mousedown', onFontDocMousedown)
+  document.removeEventListener('mousedown', onDocClick)
   if (canvas) {
     canvas.dispose()
     canvas = null
