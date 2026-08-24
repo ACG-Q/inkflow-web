@@ -80,9 +80,9 @@ function fromGoControl(c: GoControl): Control {
     y: c.y,
     width: c.width,
     height: c.height,
-    fontSize: c.font_size || undefined,
-    fontFamily: c.font_family || undefined,
-    defaultText: c.preview_text || undefined,
+    fontSize: c.font_size ?? undefined,
+    fontFamily: c.font_family ?? undefined,
+    defaultText: c.preview_text ?? undefined,
   }
 }
 
@@ -95,8 +95,8 @@ function toGoControl(c: Control): GoControl {
     y: c.y,
     width: c.width,
     height: c.height,
-    font_size: c.fontSize || 0,
-    font_family: c.fontFamily || '',
+    font_size: c.fontSize ?? 0,
+    font_family: c.fontFamily ?? '',
     required: false,
     preview_text: c.defaultText || '',
     check_size: 0,

@@ -31,7 +31,7 @@ function drawPaperTexture(ctx: CanvasRenderingContext2D, width: number, height: 
 
 export function drawTextOnContext(ctx: CanvasRenderingContext2D, text: string, ctrl: RenderControl): void {
   ctx.save()
-  const fontSize = ctrl.fontSize || 28
+  const fontSize = ctrl.fontSize ?? 28
   let fontFamily = ctrl.fontFamily || 'Arial'
   const builtinFontMap: Record<string, string> = { 'Arial': 'Arial, sans-serif' }
   if (builtinFontMap[fontFamily]) {

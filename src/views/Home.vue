@@ -8,13 +8,13 @@
           </span>
           <span class="text-lg font-bold tracking-wide">墨流 <em class="font-semibold text-muted-foreground not-italic">Inkflow</em></span>
         </router-link>
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2">
           <UserMenu />
-          <Button v-if="!authState.loggedIn" variant="outline" size="sm" class="hidden rounded-full sm:inline-flex" as-child>
-            <router-link to="/admin"><Icon name="sliders" :size="16" /> 管理后台</router-link>
+          <Button v-if="!authState.loggedIn" variant="outline" size="sm" class="rounded-full" as-child>
+            <router-link to="/admin"><Icon name="sliders" :size="16" /> <span class="hidden sm:inline">管理后台</span></router-link>
           </Button>
           <Button size="sm" class="rounded-full shadow-sm" as-child>
-            <router-link to="/admin/editor"><Icon name="plus" :size="16" /> 创建新模板</router-link>
+            <router-link to="/admin/editor"><Icon name="plus" :size="16" /> <span class="hidden sm:inline">创建新模板</span></router-link>
           </Button>
         </div>
       </div>

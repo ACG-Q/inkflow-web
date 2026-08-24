@@ -3,7 +3,7 @@
     <div class="site-nav-inner">
       <router-link to="/" class="site-nav-logo">
         <span class="site-nav-logo-icon"><Icon name="file-text" :size="18" /></span>
-        <span>墨流 <em>Inkflow</em></span>
+        <span class="site-nav-logo-text">墨流 <em>Inkflow</em></span>
       </router-link>
       <div class="site-nav-links" :class="{ open: menuOpen }">
         <router-link
@@ -61,7 +61,7 @@ const navLinks = [
   height: 58px;
   display: flex;
   align-items: center;
-  gap: 1.5rem;
+  justify-content: space-between;
 }
 .site-nav-logo {
   display: inline-flex;
@@ -93,6 +93,7 @@ const navLinks = [
 .site-nav-links {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.25rem;
   flex: 1;
   min-width: 0;

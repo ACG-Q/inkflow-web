@@ -90,6 +90,9 @@
         </div>
       </div>
 
+      <!-- 属性面板移动端遮罩 -->
+      <div v-if="propsVisible" class="fixed inset-0 z-[99] bg-black/40 max-lg:block hidden" @click="propsVisible = false"></div>
+
       <!-- 属性面板 -->
       <aside id="propsPanel" v-show="propsVisible" class="flex w-[320px] shrink-0 flex-col gap-3 overflow-y-auto border-l border-border bg-card p-4 max-lg:fixed max-lg:inset-y-0 max-lg:right-0 max-lg:top-[calc(3.5rem+var(--nav-h,0px))] max-lg:z-100 max-lg:w-[85vw] max-lg:shadow-xl max-lg:border-l-0">
         <div class="flex items-center justify-between border-b border-border pb-3">
@@ -167,10 +170,13 @@
       <Button variant="ghost" size="sm" class="h-[30px] rounded-md px-2.5 text-xs max-sm:hidden" @click="resetZoom"><Icon name="scan" /><span>1:1</span></Button>
     </div>
 
+    <!-- 移动端面板遮罩 -->
+    <div v-if="(controlListVisible || rulesPanelVisible)" class="fixed inset-0 z-140 bg-black/40 max-sm:block hidden" @click="controlListVisible = false; rulesPanelVisible = false"></div>
+
     <!-- 控件列表面板 -->
     <div
       id="controlListPanel"
-      class="draggable-panel absolute z-150 min-w-[300px] max-w-[360px] overflow-hidden rounded-xl border border-border bg-card shadow-lg"
+      class="draggable-panel absolute z-150 min-w-[300px] max-w-[360px] overflow-hidden rounded-xl border border-border bg-card shadow-lg max-sm:fixed max-sm:bottom-0 max-sm:left-0 max-sm:right-0 max-sm:min-w-0 max-sm:max-w-full max-sm:rounded-b-none max-sm:rounded-t-xl"
       v-show="controlListVisible"
       :style="{ left: panelPos.controlList.left + 'px', top: panelPos.controlList.top + 'px' }"
     >
@@ -197,7 +203,7 @@
     <!-- 规则管理面板 -->
     <div
       id="rulesPanel"
-      class="draggable-panel absolute z-150 min-w-[300px] max-w-[360px] overflow-hidden rounded-xl border border-border bg-card shadow-lg"
+      class="draggable-panel absolute z-150 min-w-[300px] max-w-[360px] overflow-hidden rounded-xl border border-border bg-card shadow-lg max-sm:fixed max-sm:bottom-0 max-sm:left-0 max-sm:right-0 max-sm:min-w-0 max-sm:max-w-full max-sm:rounded-b-none max-sm:rounded-t-xl"
       v-show="rulesPanelVisible"
       :style="{ left: panelPos.rules.left + 'px', top: panelPos.rules.top + 'px' }"
     >
@@ -220,11 +226,11 @@
     </div>
 
     <!-- 规则编辑模态框 -->
-    <div v-if="ruleModalOpen" id="ruleModal" class="fixed inset-0 z-200 flex items-center justify-center bg-slate-950/55" @click.self="closeRuleModal">
-      <div class="flex max-h-[82vh] w-[520px] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-2xl bg-card shadow-xl" role="dialog" aria-modal="true" aria-labelledby="ruleModalTitle">
+    <div v-if="ruleModalOpen" id="ruleModal" class="fixed inset-0 z-200 flex items-center justify-center bg-slate-950/55 max-sm:bg-slate-950/70" @click.self="closeRuleModal">
+      <div class="flex max-h-[82vh] w-[520px] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-2xl bg-card shadow-xl max-sm:w-full max-sm:h-full max-sm:max-w-full max-sm:rounded-none max-sm:max-h-none" role="dialog" aria-modal="true" aria-labelledby="ruleModalTitle">
         <div class="flex items-center justify-between border-b border-border px-4.5 py-3.5">
           <h3 id="ruleModalTitle" class="m-0 text-[15px] font-bold text-foreground">{{ ruleModalTitle }}</h3>
-          <Button variant="ghost" size="icon-sm" title="关闭" @click="closeRuleModal"><Icon name="x" /></Button>
+          <Button variant="ghost" size="icon" class="h-9 w-9 max-sm:h-10 max-sm:w-10" title="关闭" @click="closeRuleModal"><Icon name="x" /></Button>
         </div>
         <form @submit.prevent="saveRule">
           <div class="flex flex-col gap-3 overflow-y-auto px-4.5 py-4">
@@ -371,15 +377,15 @@
               <!-- 值同步规则 -->
               <template v-else-if="ruleForm.type === 'value_sync'">
                 <div class="flex flex-col gap-1.5">
-                  <label class="text-xs font-medium text-foreground">源控件 (文本框)</label>
+                  <label class="text-xs font-medium text-foreground">源控件</label>
                   <select v-model="ruleForm.syncSource" class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
-                    <option v-for="c in textControls" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
+                    <option v-for="c in controlsList" :key="c.id" :value="c.id">{{ c.label || c.id }} ({{ c.customType === 'textbox' ? '文本' : '复选' }})</option>
                   </select>
                 </div>
                 <div class="flex flex-col gap-1.5">
-                  <label class="text-xs font-medium text-foreground">目标控件 (文本框)</label>
+                  <label class="text-xs font-medium text-foreground">目标控件</label>
                   <select v-model="ruleForm.syncTarget" class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
-                    <option v-for="c in textControls" :key="c.id" :value="c.id">{{ c.label || c.id }}</option>
+                    <option v-for="c in controlsList" :key="c.id" :value="c.id">{{ c.label || c.id }} ({{ c.customType === 'textbox' ? '文本' : '复选' }})</option>
                   </select>
                 </div>
                 <div class="flex flex-col gap-1.5">
@@ -389,7 +395,7 @@
                     <option value="two_way">双向（互相同步）</option>
                   </select>
                 </div>
-                <div class="flex flex-col gap-1.5">
+                <div v-if="syncHasTextbox" class="flex flex-col gap-1.5">
                   <label class="text-xs font-medium text-foreground">变换表达式</label>
                   <select v-model="ruleForm.syncTransform" class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
                     <option value="">无变换</option>
@@ -701,6 +707,11 @@ function onFontDocMousedown(e: MouseEvent) {
 
 const textControls = computed(() => controlsList.value.filter(c => c.customType === 'textbox'))
 const checkboxControls = computed(() => controlsList.value.filter(c => c.customType === 'checkbox'))
+const syncHasTextbox = computed(() => {
+  const src = controlsList.value.find(c => c.id === ruleForm.syncSource)
+  const tgt = controlsList.value.find(c => c.id === ruleForm.syncTarget)
+  return (src?.customType === 'textbox') || (tgt?.customType === 'textbox')
+})
 
 const defaultTargetType = computed(() => {
   const c = controlsList.value.find(x => x.id === ruleForm.defaultTarget)
@@ -1175,11 +1186,17 @@ function deleteControlFromList(id: string) {
 
 function toggleControlList() {
   controlListVisible.value = !controlListVisible.value
-  if (controlListVisible.value) refreshControlList()
+  if (controlListVisible.value) {
+    rulesPanelVisible.value = false
+    refreshControlList()
+  }
 }
 
 function toggleRulesPanel() {
   rulesPanelVisible.value = !rulesPanelVisible.value
+  if (rulesPanelVisible.value) {
+    controlListVisible.value = false
+  }
 }
 
 function startPanelDrag(e: MouseEvent, key: 'controlList' | 'rules') {

@@ -34,7 +34,7 @@
 
       <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-          <Input id="fontFileInput" ref="fileInput" type="file" multiple accept=".ttf,.otf,.woff,.woff2"
+          <input id="fontFileInput" ref="fileInput" type="file" multiple accept=".ttf,.otf,.woff,.woff2"
                  class="hidden" @change="onFileChange" />
           <Button type="button" variant="outline" @click="fileInput?.click()">
             <Icon name="folder" :size="15" /> 选择文件

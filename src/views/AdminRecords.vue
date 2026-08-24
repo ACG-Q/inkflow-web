@@ -27,49 +27,80 @@
       </div>
     </div>
 
-    <div v-else class="overflow-x-auto rounded-xl border bg-card shadow-sm">
-      <Table class="min-w-[640px]">
-        <TableHeader>
-          <TableRow>
-            <TableHead class="w-40">模板名称</TableHead>
-            <TableHead>填写内容</TableHead>
-            <TableHead class="hidden sm:table-cell">签署时间</TableHead>
-            <TableHead class="hidden md:table-cell">IP地址</TableHead>
-            <TableHead class="text-right">操作</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          <TableRow v-for="record in records" :key="record.id">
-            <TableCell><Badge variant="secondary" class="text-xs">{{ record.template_name }}</Badge></TableCell>
-            <TableCell>
-              <Button variant="ghost" size="sm" @click="showFields(record)">
-                <Icon name="file-text" :size="14" /> <span class="hidden sm:inline">查看详情</span>
-              </Button>
-            </TableCell>
-            <TableCell class="hidden sm:table-cell text-muted-foreground text-sm">{{ formatDate(record.created_at) }}</TableCell>
-            <TableCell class="hidden md:table-cell">
-              <code class="rounded bg-muted px-1.5 py-0.5 text-xs text-foreground">{{ record.ip || '-' }}</code>
-            </TableCell>
-            <TableCell>
-              <div class="flex items-center justify-end gap-0.5">
-                <Button variant="ghost" size="icon" class="h-8 w-8" @click="previewImage(record.image_url)" title="预览">
-                  <Icon name="eye" :size="14" />
+    <div v-else>
+      <!-- 桌面端表格 -->
+      <div class="hidden sm:block overflow-x-auto rounded-xl border bg-card shadow-sm">
+        <Table class="min-w-[640px]">
+          <TableHeader>
+            <TableRow>
+              <TableHead class="w-40">模板名称</TableHead>
+              <TableHead>填写内容</TableHead>
+              <TableHead>签署时间</TableHead>
+              <TableHead class="hidden md:table-cell">IP地址</TableHead>
+              <TableHead class="text-right">操作</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            <TableRow v-for="record in records" :key="record.id">
+              <TableCell><Badge variant="secondary" class="text-xs">{{ record.template_name }}</Badge></TableCell>
+              <TableCell>
+                <Button variant="ghost" size="sm" @click="showFields(record)">
+                  <Icon name="file-text" :size="14" /> <span class="hidden sm:inline">查看详情</span>
                 </Button>
-                <Button variant="ghost" size="icon" class="h-8 w-8" as-child title="下载图片">
-                  <a :href="record.image_url" download><Icon name="download" :size="14" /></a>
-                </Button>
-                <Button variant="ghost" size="icon" class="h-8 w-8" @click="rework(record)" title="返工">
-                  <Icon name="pencil" :size="14" />
-                </Button>
-                <Button variant="ghost" size="icon" class="h-8 w-8 text-destructive hover:text-destructive"
-                        @click="remove(record.id)" title="删除">
-                  <Icon name="trash" :size="14" />
-                </Button>
-              </div>
-            </TableCell>
-          </TableRow>
-        </TableBody>
-      </Table>
+              </TableCell>
+              <TableCell class="text-muted-foreground text-sm">{{ formatDate(record.created_at) }}</TableCell>
+              <TableCell class="hidden md:table-cell">
+                <code class="rounded bg-muted px-1.5 py-0.5 text-xs text-foreground">{{ record.ip || '-' }}</code>
+              </TableCell>
+              <TableCell>
+                <div class="flex items-center justify-end gap-0.5">
+                  <Button variant="ghost" size="icon" class="h-8 w-8" @click="previewImage(record.image_url)" title="预览">
+                    <Icon name="eye" :size="14" />
+                  </Button>
+                  <Button variant="ghost" size="icon" class="h-8 w-8" as-child title="下载图片">
+                    <a :href="record.image_url" download><Icon name="download" :size="14" /></a>
+                  </Button>
+                  <Button variant="ghost" size="icon" class="h-8 w-8" @click="rework(record)" title="返工">
+                    <Icon name="pencil" :size="14" />
+                  </Button>
+                  <Button variant="ghost" size="icon" class="h-8 w-8 text-destructive hover:text-destructive"
+                          @click="remove(record.id)" title="删除">
+                    <Icon name="trash" :size="14" />
+                  </Button>
+                </div>
+              </TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>
+      </div>
+
+      <!-- 移动端卡片 -->
+      <div class="sm:hidden flex flex-col gap-3">
+        <div v-for="record in records" :key="record.id" class="rounded-xl border bg-card p-4 shadow-sm">
+          <div class="mb-3 flex items-center justify-between">
+            <Badge variant="secondary" class="text-xs">{{ record.template_name }}</Badge>
+            <span class="text-xs text-muted-foreground">{{ formatDate(record.created_at) }}</span>
+          </div>
+          <div class="flex items-center gap-1">
+            <Button variant="ghost" size="sm" class="flex-1 justify-start" @click="showFields(record)">
+              <Icon name="file-text" :size="14" /> 查看详情
+            </Button>
+            <Button variant="ghost" size="icon" class="h-8 w-8" @click="previewImage(record.image_url)" title="预览">
+              <Icon name="eye" :size="14" />
+            </Button>
+            <Button variant="ghost" size="icon" class="h-8 w-8" as-child title="下载图片">
+              <a :href="record.image_url" download><Icon name="download" :size="14" /></a>
+            </Button>
+            <Button variant="ghost" size="icon" class="h-8 w-8" @click="rework(record)" title="返工">
+              <Icon name="pencil" :size="14" />
+            </Button>
+            <Button variant="ghost" size="icon" class="h-8 w-8 text-destructive hover:text-destructive"
+                    @click="remove(record.id)" title="删除">
+              <Icon name="trash" :size="14" />
+            </Button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <Dialog v-model:open="fieldsModalOpen">
