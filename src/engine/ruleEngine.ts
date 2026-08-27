@@ -56,7 +56,7 @@ export function validateField(ctrl: ControlView, value: any): string[] {
     errors.push(`【${label}】为必填项`)
     return errors
   }
-  if (!value) return errors
+  if (value === undefined || value === null || value === '') return errors
 
   if (ctrl.type === 'textbox' && ctrl.validation) {
     const validation = ctrl.validation
@@ -99,7 +99,7 @@ export function applyTransform(value: any, transform: string): any {
       const addVal = parseFloat(transform.match(/add\(([^)]+)\)/)?.[1] || '0')
       return num + addVal
     } else if (transform.startsWith('multiply(')) {
-      const mulVal = parseFloat(transform.match(/multiply\(([^)]+)\)/)?.[1] || '0')
+      const mulVal = parseFloat(transform.match(/multiply\(([^)]+)\)/)?.[1] || '1')
       return num * mulVal
     }
   } catch (e) {
@@ -241,16 +241,44 @@ function applyValueSyncRule(ctx: RuleEngineContext, rule: Rule, changedId: strin
   if (rule.config.direction === 'two_way') {
     if (rule.config.source !== changedId && rule.target !== changedId) return
   }
+
+  if (rule.config.direction === 'two_way' && changedId === rule.target) {
+    const targetValue = ctx.getValue(rule.target)
+    if (targetValue === undefined || targetValue === null || targetValue === '') {
+      const srcInput = ctx.getControlInput(rule.config.source)
+      if (srcInput?.type === 'checkbox') {
+        ctx.setValue(rule.config.source, false)
+      }
+      return
+    }
+    const srcInput = ctx.getControlInput(rule.config.source)
+    let newValue = targetValue
+    if (srcInput?.type === 'checkbox' && typeof newValue !== 'boolean') {
+      newValue = newValue === true || newValue === 'true' || newValue === '1'
+    }
+    ctx.setValue(rule.config.source, newValue)
+    return
+  }
+
   const sourceValue = ctx.getValue(rule.config.source)
-  if (sourceValue === undefined || sourceValue === null || sourceValue === '') return
+  const targetInput = ctx.getControlInput(rule.target)
+  const isCheckboxTarget = targetInput?.type === 'checkbox'
+
+  if (sourceValue === undefined || sourceValue === null || sourceValue === '') {
+    if (isCheckboxTarget) {
+      ctx.setValue(rule.target, false)
+    }
+    return
+  }
+
   let newValue = sourceValue
   if (rule.config.transform) newValue = applyTransform(sourceValue, rule.config.transform)
-  if (rule.config.direction === 'one_way') {
-    ctx.setValue(rule.target, newValue)
-  } else if (rule.config.direction === 'two_way') {
-    if (changedId === rule.config.source) ctx.setValue(rule.target, newValue)
-    else if (changedId === rule.target) ctx.setValue(rule.config.source, sourceValue)
+
+  if (isCheckboxTarget && typeof newValue !== 'boolean') {
+    newValue = newValue === true || newValue === 'true' || newValue === '1'
   }
+
+  ctx.setValue(rule.target, newValue)
 }
 
 function applyArithmeticRule(ctx: RuleEngineContext, rule: Rule, changedId: string): void {
@@ -264,7 +292,10 @@ function applyArithmeticRule(ctx: RuleEngineContext, rule: Rule, changedId: stri
     case 'add': result = sourceValue + operand; break
     case 'sub': result = sourceValue - operand; break
     case 'mul': result = sourceValue * operand; break
-    case 'div': result = sourceValue / operand; break
+    case 'div':
+      if (operand === 0) return
+      result = sourceValue / operand
+      break
     default: return
   }
   ctx.setValue(rule.target, result)
@@ -274,7 +305,7 @@ function applyAutoFillRule(ctx: RuleEngineContext, rule: Rule): void {
   const targetValue = ctx.getValue(rule.target)
   if (targetValue !== undefined && targetValue !== null && targetValue !== '') return
   const newValue = getAutoFillValue(rule.config.source, rule.config.format)
-  ctx.setValue(rule.target, newValue)
+  if (newValue !== '') ctx.setValue(rule.target, newValue)
 }
 
 export function applyAllRules(ctx: RuleEngineContext, rules: Rule[], changedId: string): void {
@@ -298,7 +329,7 @@ function applyMutualExclusionDefaults(ctx: RuleEngineContext, rules: Rule[]): vo
     const anyChecked = targets.some((id: string) => isCheckedOrFilled(ctx.getValue(id)))
     if (anyChecked) continue
     const ctrl = ctx.getControl(defaultTarget)
-    if (ctrl) ctx.setValue(defaultTarget, ctrl.type === 'checkbox' ? true : true)
+    if (ctrl) ctx.setValue(defaultTarget, ctrl.type === 'checkbox' ? true : '')
   }
 }
 

@@ -1,6 +1,6 @@
 <template>
   <div>
-    <header class="sticky top-0 z-100 h-[58px] border-b bg-card/88 backdrop-blur">
+    <header class="sticky top-0 z-[var(--z-sticky)] h-[58px] border-b bg-card/88 backdrop-blur">
       <div class="mx-auto flex h-full w-full max-w-7xl items-center justify-between gap-4 px-4">
         <router-link to="/" class="inline-flex items-center gap-2 text-foreground no-underline">
           <span class="flex h-9 w-9 items-center justify-center rounded-[10px] bg-primary text-white">
@@ -70,7 +70,13 @@
         </div>
 
         <div class="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
-          <div v-if="loading" class="col-span-full py-14 text-center text-muted-foreground">正在加载模板库...</div>
+          <div v-if="loading" class="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
+            <div v-for="i in 6" :key="i" class="rounded-2xl border bg-card p-5 animate-pulse">
+              <div class="aspect-[16/10] rounded-lg bg-muted mb-3"></div>
+              <div class="h-5 bg-muted rounded w-2/3 mb-2"></div>
+              <div class="h-3 bg-muted rounded w-1/3"></div>
+            </div>
+          </div>
 
           <div v-else-if="!templates.length && !loadError"
                class="col-span-full rounded-xl border-2 border-dashed border-border bg-card px-8 py-14 text-center shadow-sm">
@@ -88,14 +94,14 @@
             <Card v-for="t in templates" :key="t.id"
                   class="group relative flex animate-[fadeInUp_0.4s_ease_both] flex-col gap-0 overflow-hidden rounded-xl bg-card p-0 shadow-sm ring-1 ring-foreground/10 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl hover:ring-primary/30"
                   :id="`card-${t.id}`">
-              <Button v-if="authState.loggedIn" variant="ghost" size="icon-sm" :aria-label="`删除模板 ${t.name || '未命名模板'}`"
-                      class="absolute top-3 right-3 z-20 size-7 bg-card/85 text-muted-foreground opacity-0 backdrop-blur transition-all hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
+              <Button v-if="authState.loggedIn" variant="ghost" size="icon" :aria-label="`删除模板 ${t.name || '未命名模板'}`"
+                      class="absolute top-3 right-3 z-20 h-11 w-11 bg-card/85 text-muted-foreground opacity-0 backdrop-blur transition-all hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
                       @click="deleteTemplate(t)">
                 <Icon name="trash" :size="14" />
               </Button>
               <span class="absolute left-3 top-3 z-10 rounded-full bg-primary/90 px-2.5 py-1 text-[11px] font-semibold text-primary-foreground shadow-sm">协议模板</span>
               <div class="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-muted to-border">
-                <img v-if="t.bg_image_url" :src="t.bg_image_url" alt="bg" loading="lazy"
+                <img v-if="t.bg_image_url" :src="t.bg_image_url" alt="bg" loading="lazy" width="320" height="200"
                      class="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06]" />
                 <div v-else class="flex h-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-primary/15 via-card to-muted text-muted-foreground">
                   <Icon name="file-text" :size="32" />
@@ -106,7 +112,7 @@
               <div class="flex flex-1 flex-col gap-1.5 px-5 py-4">
                 <h3 class="truncate text-[16px] font-bold leading-tight text-foreground">{{ t.name || '未命名模板' }}</h3>
                 <p class="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <Icon name="eye" :size="13" /> 更新于 {{ formatDate(t.created_at) }}
+                  <Icon name="eye" :size="13" /> 创建于 {{ formatDate(t.created_at || '') }}
                 </p>
                 <div class="mt-3 grid gap-2" :class="authState.loggedIn ? 'grid-cols-2' : 'grid-cols-1'">
                   <Button size="sm" class="rounded-full shadow-sm transition-transform active:scale-[0.98]" as-child>
@@ -142,6 +148,7 @@ import UserMenu from '@/components/UserMenu.vue'
 import { showToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
 import { useAuth } from '@/composables/useAuth'
+import { formatDate } from '@/utils/date'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 
@@ -156,10 +163,6 @@ const loading = ref(true)
 const loadError = ref(false)
 const { confirm } = useConfirm()
 const { authState } = useAuth()
-
-function formatDate(iso?: string) {
-  return new Date(iso || Date.now()).toLocaleDateString('zh-CN')
-}
 
 async function fetchTemplates() {
   loading.value = true

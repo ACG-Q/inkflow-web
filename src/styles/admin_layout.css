@@ -1,7 +1,7 @@
 /* ==================== 管理端布局骨架（顶栏见 SiteNav.vue） ==================== */
 
 .admin-layout {
-    min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
     flex-direction: column;
 }

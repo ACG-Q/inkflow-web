@@ -47,6 +47,15 @@ function redirectToLogin(): void {
   }
 }
 
+export function tokenExpired(token: string): boolean {
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1])) as { exp?: number }
+    return !!payload.exp && payload.exp * 1000 < Date.now()
+  } catch {
+    return true
+  }
+}
+
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const headers = new Headers(options?.headers)
   const token = getAuthToken()
@@ -250,8 +259,8 @@ export const api = {
   },
   me: () => request<{ username: string }>('/auth/me'),
 
-  listTemplates: () =>
-    request<PageData<GoTemplateListItem>>('/templates?page=1&page_size=100').then(
+  listTemplates: (page = 1, pageSize = 100) =>
+    request<PageData<GoTemplateListItem>>(`/templates?page=${page}&page_size=${pageSize}`).then(
       d => d.items.map((it: GoTemplateListItem): Template => ({
         id: it.id,
         name: it.name,
@@ -322,8 +331,8 @@ export const api = {
         text_layer_data: data.text_layer_data_url ?? '',
       }),
     }),
-  listRecords: () =>
-    request<PageData<GoRecord>>('/records?page=1&page_size=100').then(
+  listRecords: (page = 1, pageSize = 100) =>
+    request<PageData<GoRecord>>(`/records?page=${page}&page_size=${pageSize}`).then(
       d => d.items.map(fromGoRecord),
     ),
   getRecord: (id: number | string) =>

@@ -1,20 +1,11 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { routes } from './routes'
-import { getAuthToken, clearAuthToken } from '@/api'
+import { getAuthToken, clearAuthToken, tokenExpired } from '@/api'
 
 declare module 'vue-router' {
   interface RouteMeta {
     requiresAuth?: boolean
     hideNav?: boolean
-  }
-}
-
-function tokenExpired(token: string): boolean {
-  try {
-    const payload = JSON.parse(atob(token.split('.')[1])) as { exp?: number }
-    return !!payload.exp && payload.exp * 1000 < Date.now()
-  } catch {
-    return true
   }
 }
 

@@ -81,7 +81,7 @@
       <div v-else class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         <Card v-for="font in fonts" :key="font.id" class="p-4 transition-shadow hover:shadow-md">
           <div class="flex h-24 items-center justify-center rounded-lg bg-muted text-xl text-foreground"
-               :style="{ fontFamily: `'${font.display_name}', monospace` }">Aa Bb 123</div>
+               :style="{ fontFamily: `'${escapeCSSString(font.display_name)}', monospace` }">Aa Bb 123</div>
           <div class="mt-3 flex items-center justify-between gap-2">
             <Input v-if="editingId === font.id" v-model="editingName" class="h-8"
                    @keyup.enter="saveRename(font)" @blur="saveRename(font)" />
@@ -90,16 +90,16 @@
             </span>
             <div class="flex flex-shrink-0 items-center gap-1">
               <Button v-if="editingId === font.id" type="button" variant="ghost" size="sm" title="保存名称"
-                      @click="saveRename(font)" class="h-8 w-8 px-0">
+                      @click="saveRename(font)" class="h-11 w-11 px-0" aria-label="保存名称">
                 <Icon name="check" :size="15" />
               </Button>
               <template v-else>
                 <Button type="button" variant="ghost" size="sm" title="重命名"
-                        @click="startRename(font)" class="h-8 w-8 px-0">
+                        @click="startRename(font)" class="h-11 w-11 px-0" aria-label="重命名字体">
                   <Icon name="pencil" :size="15" />
                 </Button>
-                <Button type="button" variant="ghost" size="sm" title="删除字体" class="h-8 w-8 px-0 text-destructive hover:text-destructive"
-                        @click="remove(font)">
+                <Button type="button" variant="ghost" size="sm" title="删除字体" class="h-11 w-11 px-0 text-destructive hover:text-destructive"
+                        @click="remove(font)" aria-label="删除字体">
                   <Icon name="trash" :size="15" />
                 </Button>
               </template>
@@ -171,6 +171,7 @@ import Icon from '@/components/Icon.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import { showToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
+import { escapeCSSString } from '@/utils/css'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -221,7 +222,7 @@ function injectFontFace(font: FontItem) {
   style.id = styleId
   style.textContent = `
     @font-face {
-      font-family: '${font.display_name}';
+      font-family: '${escapeCSSString(font.display_name)}';
       src: url('/static/fonts/${font.file}');
       font-display: swap;
     }

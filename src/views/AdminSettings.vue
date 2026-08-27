@@ -22,35 +22,59 @@
           </div>
           <div class="space-y-1.5">
             <Label>墨迹透明度下限（0–1）</Label>
-            <Input v-model.number="form.ink_opacity_min" type="number" min="0" max="1" step="0.01" />
+            <Input v-model.number="form.ink_opacity_min" type="number" min="0" max="1" step="0.01"
+                   :class="{ 'border-destructive': fieldErrors.ink_opacity_min }"
+                   @blur="validateField('ink_opacity_min', form.ink_opacity_min)" />
+            <p v-if="fieldErrors.ink_opacity_min" class="text-xs text-destructive">{{ fieldErrors.ink_opacity_min }}</p>
           </div>
           <div class="space-y-1.5">
             <Label>墨迹透明度上限（0–1）</Label>
-            <Input v-model.number="form.ink_opacity_max" type="number" min="0" max="1" step="0.01" />
+            <Input v-model.number="form.ink_opacity_max" type="number" min="0" max="1" step="0.01"
+                   :class="{ 'border-destructive': fieldErrors.ink_opacity_max }"
+                   @blur="validateField('ink_opacity_max', form.ink_opacity_max)" />
+            <p v-if="fieldErrors.ink_opacity_max" class="text-xs text-destructive">{{ fieldErrors.ink_opacity_max }}</p>
           </div>
           <div class="space-y-1.5">
             <Label>字间距</Label>
-            <Input v-model.number="form.char_spacing" type="number" min="0" step="0.1" />
+            <Input v-model.number="form.char_spacing" type="number" min="0" step="0.1"
+                   :class="{ 'border-destructive': fieldErrors.char_spacing }"
+                   @blur="validateField('char_spacing', form.char_spacing)" />
+            <p v-if="fieldErrors.char_spacing" class="text-xs text-destructive">{{ fieldErrors.char_spacing }}</p>
           </div>
           <div class="space-y-1.5">
             <Label>字符抖动</Label>
-            <Input v-model.number="form.char_jitter" type="number" min="0" step="0.1" />
+            <Input v-model.number="form.char_jitter" type="number" min="0" step="0.1"
+                   :class="{ 'border-destructive': fieldErrors.char_jitter }"
+                   @blur="validateField('char_jitter', form.char_jitter)" />
+            <p v-if="fieldErrors.char_jitter" class="text-xs text-destructive">{{ fieldErrors.char_jitter }}</p>
           </div>
           <div class="space-y-1.5">
             <Label>字符旋转</Label>
-            <Input v-model.number="form.char_rotation" type="number" min="0" step="0.1" />
+            <Input v-model.number="form.char_rotation" type="number" min="0" step="0.1"
+                   :class="{ 'border-destructive': fieldErrors.char_rotation }"
+                   @blur="validateField('char_rotation', form.char_rotation)" />
+            <p v-if="fieldErrors.char_rotation" class="text-xs text-destructive">{{ fieldErrors.char_rotation }}</p>
           </div>
           <div class="space-y-1.5">
             <Label>基线漂移</Label>
-            <Input v-model.number="form.baseline_drift" type="number" min="0" step="0.1" />
+            <Input v-model.number="form.baseline_drift" type="number" min="0" step="0.1"
+                   :class="{ 'border-destructive': fieldErrors.baseline_drift }"
+                   @blur="validateField('baseline_drift', form.baseline_drift)" />
+            <p v-if="fieldErrors.baseline_drift" class="text-xs text-destructive">{{ fieldErrors.baseline_drift }}</p>
           </div>
           <div class="space-y-1.5">
             <Label>全局倾斜</Label>
-            <Input v-model.number="form.global_tilt" type="number" step="0.1" />
+            <Input v-model.number="form.global_tilt" type="number" step="0.1"
+                   :class="{ 'border-destructive': fieldErrors.global_tilt }"
+                   @blur="validateField('global_tilt', form.global_tilt)" />
+            <p v-if="fieldErrors.global_tilt" class="text-xs text-destructive">{{ fieldErrors.global_tilt }}</p>
           </div>
           <div class="space-y-1.5">
             <Label>阴影模糊</Label>
-            <Input v-model.number="form.shadow_blur" type="number" min="0" step="0.1" />
+            <Input v-model.number="form.shadow_blur" type="number" min="0" step="0.1"
+                   :class="{ 'border-destructive': fieldErrors.shadow_blur }"
+                   @blur="validateField('shadow_blur', form.shadow_blur)" />
+            <p v-if="fieldErrors.shadow_blur" class="text-xs text-destructive">{{ fieldErrors.shadow_blur }}</p>
           </div>
         </div>
       </Card>
@@ -63,26 +87,41 @@
           </div>
           <div class="space-y-1.5">
             <Label>纸张不透明度（0–1）</Label>
-            <Input v-model.number="form.paper_opacity" type="number" min="0" max="1" step="0.01" />
+            <Input v-model.number="form.paper_opacity" type="number" min="0" max="1" step="0.01"
+                   :class="{ 'border-destructive': fieldErrors.paper_opacity }"
+                   @blur="validateField('paper_opacity', form.paper_opacity)" />
+            <p v-if="fieldErrors.paper_opacity" class="text-xs text-destructive">{{ fieldErrors.paper_opacity }}</p>
           </div>
           <div class="space-y-1.5">
             <Label>纤维数量</Label>
-            <Input v-model.number="form.fiber_count" type="number" min="0" step="1" />
+            <Input v-model.number="form.fiber_count" type="number" min="0" step="1"
+                   :class="{ 'border-destructive': fieldErrors.fiber_count }"
+                   @blur="validateField('fiber_count', form.fiber_count)" />
+            <p v-if="fieldErrors.fiber_count" class="text-xs text-destructive">{{ fieldErrors.fiber_count }}</p>
           </div>
           <div class="space-y-1.5">
             <Label>纸点数</Label>
-            <Input v-model.number="form.dot_count" type="number" min="0" step="1" />
+            <Input v-model.number="form.dot_count" type="number" min="0" step="1"
+                   :class="{ 'border-destructive': fieldErrors.dot_count }"
+                   @blur="validateField('dot_count', form.dot_count)" />
+            <p v-if="fieldErrors.dot_count" class="text-xs text-destructive">{{ fieldErrors.dot_count }}</p>
           </div>
           <div class="flex items-end pb-1">
             <Label class="gap-2"><Checkbox v-model:checked="form.ink_spots_enabled" /> 墨渍效果</Label>
           </div>
           <div class="space-y-1.5">
             <Label>墨渍出现概率（0–1）</Label>
-            <Input v-model.number="form.ink_spots_chance" type="number" min="0" max="1" step="0.01" />
+            <Input v-model.number="form.ink_spots_chance" type="number" min="0" max="1" step="0.01"
+                   :class="{ 'border-destructive': fieldErrors.ink_spots_chance }"
+                   @blur="validateField('ink_spots_chance', form.ink_spots_chance)" />
+            <p v-if="fieldErrors.ink_spots_chance" class="text-xs text-destructive">{{ fieldErrors.ink_spots_chance }}</p>
           </div>
           <div class="space-y-1.5">
             <Label>墨渍最多数量</Label>
-            <Input v-model.number="form.ink_spots_max" type="number" min="0" step="1" />
+            <Input v-model.number="form.ink_spots_max" type="number" min="0" step="1"
+                   :class="{ 'border-destructive': fieldErrors.ink_spots_max }"
+                   @blur="validateField('ink_spots_max', form.ink_spots_max)" />
+            <p v-if="fieldErrors.ink_spots_max" class="text-xs text-destructive">{{ fieldErrors.ink_spots_max }}</p>
           </div>
           <div class="flex items-end pb-1">
             <Label class="gap-2"><Checkbox v-model:checked="form.checkbox_enabled" /> 勾选框效果</Label>
@@ -95,7 +134,10 @@
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div class="space-y-1.5">
             <Label>批量导入数量上限</Label>
-            <Input v-model.number="batchLimit" type="number" min="0" step="1" />
+            <Input v-model.number="batchLimit" type="number" min="0" step="1"
+                   :class="{ 'border-destructive': fieldErrors.batchLimit }"
+                   @blur="validateField('batchLimit', batchLimit)" />
+            <p v-if="fieldErrors.batchLimit" class="text-xs text-destructive">{{ fieldErrors.batchLimit }}</p>
             <p class="text-xs text-muted-foreground">单次批量导入的字体文件数量上限，0 表示无限制（默认 10）。</p>
           </div>
         </div>
@@ -145,6 +187,44 @@ interface HandwritingForm {
   ink_spots_max: number
   shadow_blur: number
   checkbox_enabled: boolean
+}
+
+interface FieldRule {
+  min?: number
+  max?: number
+}
+
+const fieldRules: Record<string, FieldRule> = {
+  ink_opacity_min: { min: 0, max: 1 },
+  ink_opacity_max: { min: 0, max: 1 },
+  char_spacing: { min: 0 },
+  char_jitter: { min: 0 },
+  char_rotation: { min: 0 },
+  baseline_drift: { min: 0 },
+  shadow_blur: { min: 0 },
+  paper_opacity: { min: 0, max: 1 },
+  fiber_count: { min: 0 },
+  dot_count: { min: 0 },
+  ink_spots_chance: { min: 0, max: 1 },
+  ink_spots_max: { min: 0 },
+  global_tilt: {},
+  batchLimit: { min: 0 },
+}
+
+const fieldErrors = ref<Record<string, string>>({})
+
+function validateField(key: string, value: number) {
+  const rule = fieldRules[key]
+  if (!rule) return
+  if (rule.min !== undefined && value < rule.min) {
+    fieldErrors.value[key] = `最小值为 ${rule.min}`
+    return
+  }
+  if (rule.max !== undefined && value > rule.max) {
+    fieldErrors.value[key] = `最大值为 ${rule.max}`
+    return
+  }
+  delete fieldErrors.value[key]
 }
 
 const form = reactive<HandwritingForm>({
@@ -214,11 +294,17 @@ async function load() {
 async function save() {
   saving.value = true
   try {
-    await Promise.all([
+    const results = await Promise.allSettled([
       api.updateHandwritingSettings({ ...form }),
       api.updateFontBatchLimit(batchLimit.value),
     ])
-    showToast('设置已保存', 'success')
+    const failures = results.filter(r => r.status === 'rejected')
+    if (failures.length === 0) {
+      showToast('设置已保存', 'success')
+    } else {
+      const msg = failures.map(r => (r as PromiseRejectedResult).reason?.message || '未知错误').join('; ')
+      showToast('部分保存失败: ' + msg, 'error')
+    }
   } catch (err) {
     showToast('保存失败: ' + (err as Error).message, 'error')
   } finally {

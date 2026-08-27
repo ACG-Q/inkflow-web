@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { routes } from '../src/router/routes'
 
-const expectedPaths = ['/', '/sign', '/admin/login', '/admin', '/admin/editor']
+const expectedPaths = ['/', '/sign', '/admin/login', '/admin', '/admin/editor', '/:pathMatch(.*)*']
 
 describe('router routes', () => {
   it('defines top-level routes with the expected paths', () => {
-    expect(routes).toHaveLength(5)
+    expect(routes).toHaveLength(6)
     expect(routes.map((route) => route.path)).toEqual(expectedPaths)
   })
 

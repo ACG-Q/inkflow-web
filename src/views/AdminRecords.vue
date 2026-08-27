@@ -4,7 +4,13 @@
       <PageHeader icon="list" title="签署记录" description="查看所有签署历史，预览或下载签署图片" />
     </div>
 
-    <div v-if="recordsLoading" class="py-16 text-center text-muted-foreground">正在加载签署记录...</div>
+    <div v-if="recordsLoading" class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <div v-for="i in 6" :key="i" class="rounded-2xl border bg-card p-5 animate-pulse">
+        <div class="aspect-[16/10] rounded-lg bg-muted mb-3"></div>
+        <div class="h-5 bg-muted rounded w-2/3 mb-2"></div>
+        <div class="h-3 bg-muted rounded w-1/3"></div>
+      </div>
+    </div>
 
     <div v-else-if="recordsError" class="flex flex-col items-center gap-4 rounded-xl border bg-card py-16 text-center shadow-sm">
       <div class="flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10 text-destructive">
@@ -54,17 +60,17 @@
               </TableCell>
               <TableCell>
                 <div class="flex items-center justify-end gap-0.5">
-                  <Button variant="ghost" size="icon" class="h-8 w-8" @click="previewImage(record.image_url)" title="预览">
+                  <Button variant="ghost" size="icon" class="h-11 w-11" @click="previewImage(record.image_url)" title="预览" aria-label="预览签署图片">
                     <Icon name="eye" :size="14" />
                   </Button>
-                  <Button variant="ghost" size="icon" class="h-8 w-8" as-child title="下载图片">
+                  <Button variant="ghost" size="icon" class="h-11 w-11" as-child title="下载图片" aria-label="下载签署图片">
                     <a :href="record.image_url" download><Icon name="download" :size="14" /></a>
                   </Button>
-                  <Button variant="ghost" size="icon" class="h-8 w-8" @click="rework(record)" title="返工">
+                  <Button variant="ghost" size="icon" class="h-11 w-11" @click="rework(record)" title="返工" aria-label="返工">
                     <Icon name="pencil" :size="14" />
                   </Button>
-                  <Button variant="ghost" size="icon" class="h-8 w-8 text-destructive hover:text-destructive"
-                          @click="remove(record.id)" title="删除">
+                  <Button variant="ghost" size="icon" class="h-11 w-11 text-destructive hover:text-destructive"
+                          @click="remove(record.id)" title="删除" aria-label="删除签署记录">
                     <Icon name="trash" :size="14" />
                   </Button>
                 </div>
@@ -85,17 +91,17 @@
             <Button variant="ghost" size="sm" class="flex-1 justify-start" @click="showFields(record)">
               <Icon name="file-text" :size="14" /> 查看详情
             </Button>
-            <Button variant="ghost" size="icon" class="h-8 w-8" @click="previewImage(record.image_url)" title="预览">
+            <Button variant="ghost" size="icon" class="h-11 w-11" @click="previewImage(record.image_url)" title="预览" aria-label="预览签署图片">
               <Icon name="eye" :size="14" />
             </Button>
-            <Button variant="ghost" size="icon" class="h-8 w-8" as-child title="下载图片">
+            <Button variant="ghost" size="icon" class="h-11 w-11" as-child title="下载图片" aria-label="下载签署图片">
               <a :href="record.image_url" download><Icon name="download" :size="14" /></a>
             </Button>
-            <Button variant="ghost" size="icon" class="h-8 w-8" @click="rework(record)" title="返工">
+            <Button variant="ghost" size="icon" class="h-11 w-11" @click="rework(record)" title="返工" aria-label="返工">
               <Icon name="pencil" :size="14" />
             </Button>
-            <Button variant="ghost" size="icon" class="h-8 w-8 text-destructive hover:text-destructive"
-                    @click="remove(record.id)" title="删除">
+            <Button variant="ghost" size="icon" class="h-11 w-11 text-destructive hover:text-destructive"
+                    @click="remove(record.id)" title="删除" aria-label="删除签署记录">
               <Icon name="trash" :size="14" />
             </Button>
           </div>
@@ -143,14 +149,14 @@
         <DialogHeader>
           <DialogTitle class="flex items-center gap-2"><Icon name="eye" :size="16" /> 签署图片预览</DialogTitle>
         </DialogHeader>
-        <img :src="previewImageUrl ?? undefined" alt="签署图片" class="mx-auto max-h-[70vh] max-w-full rounded-lg" />
+        <img :src="previewImageUrl ?? undefined" alt="签署图片" loading="lazy" class="mx-auto max-h-[70vh] max-w-full rounded-lg" />
       </DialogContent>
     </Dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '@/api'
 import type { SigningRecord } from '@/types'
@@ -158,6 +164,7 @@ import Icon from '@/components/Icon.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import { showToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
+import { formatDate } from '@/utils/date'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -179,7 +186,7 @@ const records = ref<SigningRecord[]>([])
 const recordsLoading = ref(true)
 const recordsError = ref(false)
 const recordsErrorMessage = ref('')
-const templateControlsCache = new Map<number, { id: string; label: string; type: string; x: number; y: number }[]>()
+const templateControlsCache = ref(new Map<number, { id: string; label: string; type: string; x: number; y: number }[]>())
 const fieldsModalOpen = ref(false)
 const fieldEntries = ref<[string, string, string, string, boolean][]>([])
 const previewImageUrl = ref<string | null>(null)
@@ -194,11 +201,11 @@ const previewOpen = computed({
 })
 
 async function fetchTemplateControls(templateId: number) {
-  if (templateControlsCache.has(templateId)) return templateControlsCache.get(templateId)!
+  if (templateControlsCache.value.has(templateId)) return templateControlsCache.value.get(templateId)!
   try {
     const template = await api.getTemplate(templateId)
     const controls = (template.controls || []).map(c => ({ id: c.id, label: c.label || c.id, type: c.type, x: c.x, y: c.y }))
-    templateControlsCache.set(templateId, controls)
+    templateControlsCache.value.set(templateId, controls)
     return controls
   } catch (err) {
     console.error('加载模板控件失败', err)
@@ -244,12 +251,6 @@ async function remove(recordId: number) {
   }
 }
 
-function formatDate(iso: string) {
-  if (!iso) return '—'
-  const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString('zh-CN')
-}
-
 function rework(record: SigningRecord) {
   router.push({ name: 'sign', query: { template_id: String(record.template_id), record_id: String(record.id) } })
 }
@@ -269,4 +270,8 @@ async function loadRecords() {
 }
 
 onMounted(loadRecords)
+
+onBeforeUnmount(() => {
+  templateControlsCache.value.clear()
+})
 </script>

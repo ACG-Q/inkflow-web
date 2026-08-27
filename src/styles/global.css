@@ -8,6 +8,13 @@
 
 /* ==================== shadcn 主题令牌（映射墨流 Inkflow 绿色） ==================== */
 :root {
+  --z-base: 0;
+  --z-dropdown: 10;
+  --z-sticky: 20;
+  --z-sidebar: 30;
+  --z-overlay: 40;
+  --z-modal: 50;
+  --z-toast: 60;
   --background: #f8fafc;
   --foreground: #1e293b;
   --card: #ffffff;

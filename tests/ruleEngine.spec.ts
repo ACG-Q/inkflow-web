@@ -177,6 +177,60 @@ describe('ruleEngine 等价性（对照 sign_front.js）', () => {
     expect(values.b).toBe(10)
   })
 
+  it('applyAllRules: value_sync checkbox→checkbox 双向同步', () => {
+    const rules: Rule[] = [
+      { id: 'r1', type: 'value_sync', target: 'b', config: { direction: 'two_way', source: 'a' } },
+    ]
+    const controls = [{ id: 'a', type: 'checkbox' }, { id: 'b', type: 'checkbox' }]
+
+    const { ctx, values } = makeContext(controls, { a: false, b: false })
+    values.a = true
+    applyAllRules(ctx, rules, 'a')
+    expect(values.b).toBe(true)
+
+    values.a = false
+    applyAllRules(ctx, rules, 'a')
+    expect(values.b).toBe(false)
+  })
+
+  it('applyAllRules: value_sync checkbox→checkbox 反向同步', () => {
+    const rules: Rule[] = [
+      { id: 'r1', type: 'value_sync', target: 'b', config: { direction: 'two_way', source: 'a' } },
+    ]
+    const controls = [{ id: 'a', type: 'checkbox' }, { id: 'b', type: 'checkbox' }]
+
+    const { ctx, values } = makeContext(controls, { a: false, b: false })
+    values.b = true
+    applyAllRules(ctx, rules, 'b')
+    expect(values.a).toBe(true)
+
+    values.b = false
+    applyAllRules(ctx, rules, 'b')
+    expect(values.a).toBe(false)
+  })
+
+  it('applyAllRules: value_sync textbox→checkbox 空值同步为 false', () => {
+    const rules: Rule[] = [
+      { id: 'r1', type: 'value_sync', target: 'b', config: { direction: 'one_way', source: 'a' } },
+    ]
+    const controls = [{ id: 'a', type: 'textbox' }, { id: 'b', type: 'checkbox' }]
+
+    const { ctx, values } = makeContext(controls, { a: '', b: true })
+    applyAllRules(ctx, rules, 'a')
+    expect(values.b).toBe(false)
+  })
+
+  it('applyAllRules: value_sync checkbox→textbox false 清空文本', () => {
+    const rules: Rule[] = [
+      { id: 'r1', type: 'value_sync', target: 'b', config: { direction: 'one_way', source: 'a' } },
+    ]
+    const controls = [{ id: 'a', type: 'checkbox' }, { id: 'b', type: 'textbox' }]
+
+    const { ctx, values } = makeContext(controls, { a: false, b: 'hello' })
+    applyAllRules(ctx, rules, 'a')
+    expect(values.b).toBe(false)
+  })
+
   it('applyAllRules: trigger disable/enable 动作', () => {
     const rules: Rule[] = [
       { id: 'r1', type: 'trigger', target: 'b', config: { source: 'a', condition: 'checked', action: 'disable' } },

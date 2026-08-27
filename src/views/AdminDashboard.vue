@@ -12,7 +12,7 @@
           </div>
           <div class="text-center">
             <div class="text-xl leading-tight font-bold text-foreground tabular-nums sm:text-3xl">{{ stats.template_count }}</div>
-            <div class="mt-0.5 text-[10px] tracking-wider text-muted-foreground uppercase sm:text-[13px]">模板总数</div>
+            <div class="mt-0.5 text-[13px] tracking-wider text-muted-foreground uppercase sm:text-[13px]">模板总数</div>
           </div>
         </Card>
         <Card class="group flex flex-col items-center gap-2 rounded-xl p-3 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-lg sm:gap-3 sm:rounded-2xl sm:p-6">
@@ -21,7 +21,7 @@
           </div>
           <div class="text-center">
             <div class="text-xl leading-tight font-bold text-foreground tabular-nums sm:text-3xl">{{ stats.record_count }}</div>
-            <div class="mt-0.5 text-[10px] tracking-wider text-muted-foreground uppercase sm:text-[13px]">签署记录</div>
+            <div class="mt-0.5 text-[13px] tracking-wider text-muted-foreground uppercase sm:text-[13px]">签署记录</div>
           </div>
         </Card>
         <Card class="group flex flex-col items-center gap-2 rounded-xl p-3 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-lg sm:gap-3 sm:rounded-2xl sm:p-6">
@@ -30,7 +30,7 @@
           </div>
           <div class="text-center">
             <div class="text-xl leading-tight font-bold text-foreground tabular-nums sm:text-3xl">{{ stats.fonts_count }}</div>
-            <div class="mt-0.5 text-[10px] tracking-wider text-muted-foreground uppercase sm:text-[13px]">字体数量</div>
+            <div class="mt-0.5 text-[13px] tracking-wider text-muted-foreground uppercase sm:text-[13px]">字体数量</div>
           </div>
         </Card>
       </div>

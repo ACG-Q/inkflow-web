@@ -1,8 +1,8 @@
 <template>
-  <div class="sign-root flex h-screen flex-col overflow-hidden bg-[#eef2f6]">
-    <div class="z-20 flex shrink-0 items-center justify-between border-b border-border bg-card px-6 py-3 shadow-[0_1px_4px_rgba(30,41,59,0.04)]">
+  <div class="sign-root flex h-dvh flex-col overflow-hidden bg-[#eef2f6]">
+    <div class="z-[var(--z-dropdown)] flex shrink-0 items-center justify-between border-b border-border bg-card px-6 py-3 shadow-[0_1px_4px_rgba(30,41,59,0.04)]">
       <div class="flex min-w-0 items-center gap-3">
-        <Button variant="ghost" size="icon" title="返回上一页" @click="router.back()"><Icon name="arrow-left" /></Button>
+        <Button variant="ghost" size="icon" title="返回上一页" aria-label="返回上一页" @click="router.back()"><Icon name="arrow-left" /></Button>
         <div class="flex min-w-0 items-baseline gap-2.5">
           <h2 class="text-base font-bold whitespace-nowrap text-foreground">{{ templateName }}</h2>
           <Badge variant="secondary" class="whitespace-nowrap">签署模式</Badge>
@@ -13,11 +13,11 @@
           <Icon name="eye" :size="14" /> 预览
         </Button>
         <div class="hidden items-center gap-1 rounded-lg border border-border bg-background px-2 py-1 sm:flex">
-          <Button variant="ghost" size="icon" class="h-6 w-6 text-muted-foreground hover:text-foreground" title="缩小" @click="zoomOut"><Icon name="minus" :size="12" /></Button>
+          <Button variant="ghost" size="icon" class="h-11 w-11 text-muted-foreground hover:text-foreground" title="缩小" aria-label="缩小" @click="zoomOut"><Icon name="minus" :size="12" /></Button>
           <span class="min-w-[40px] text-center text-[11px] font-medium text-muted-foreground">{{ Math.round(zoomLevel * 100) }}%</span>
-          <Button variant="ghost" size="icon" class="h-6 w-6 text-muted-foreground hover:text-foreground" title="放大" @click="zoomIn"><Icon name="plus" :size="12" /></Button>
+          <Button variant="ghost" size="icon" class="h-11 w-11 text-muted-foreground hover:text-foreground" title="放大" aria-label="放大" @click="zoomIn"><Icon name="plus" :size="12" /></Button>
           <div class="mx-0.5 h-3.5 w-px bg-border"></div>
-          <Button variant="ghost" size="sm" class="h-6 gap-1 px-1.5 text-[11px] text-muted-foreground hover:text-foreground" title="适应宽度" @click="fitToWidth">
+          <Button variant="ghost" size="icon" class="h-11 w-11 text-muted-foreground hover:text-foreground" title="适应宽度" aria-label="适应宽度" @click="fitToWidth">
             <Icon name="maximize" :size="10" />
             <span>适应</span>
           </Button>
@@ -131,7 +131,7 @@
 
     <Teleport to="body">
       <Transition name="fade">
-        <div v-if="generating" class="fixed inset-0 z-[9999] flex flex-col items-center justify-center gap-5 bg-black/70 backdrop-blur-sm">
+        <div v-if="generating" class="fixed inset-0 z-[var(--z-modal)] flex flex-col items-center justify-center gap-5 bg-black/70 backdrop-blur-sm">
           <div class="relative">
             <div class="h-14 w-14 animate-spin rounded-full border-[3px] border-white/10 border-t-primary"></div>
             <div class="absolute inset-0 flex items-center justify-center">
@@ -148,10 +148,10 @@
 
     <Teleport to="body">
       <Transition name="fade">
-        <div v-if="showMobilePreview" class="fixed inset-0 z-[9998] flex flex-col bg-zinc-900 sm:hidden">
+        <div v-if="showMobilePreview" class="fixed inset-0 z-[var(--z-overlay)] flex flex-col bg-zinc-900 sm:hidden">
           <div class="flex shrink-0 items-center justify-between border-b border-border/10 px-4 py-3">
             <span class="text-sm font-medium text-white">签署预览</span>
-            <Button variant="ghost" size="icon" class="h-8 w-8 text-white" @click="showMobilePreview = false">
+            <Button variant="ghost" size="icon" class="h-11 w-11 text-white" aria-label="关闭预览" @click="showMobilePreview = false">
               <Icon name="x" :size="16" />
             </Button>
           </div>
@@ -189,6 +189,7 @@ import {
   drawCheckOnContext,
   type RenderControl,
 } from '@/engine/canvasRenderer'
+import { escapeCSSString } from '@/utils/css'
 import { showToast } from '@/composables/useToast'
 import type { Control as TemplateControl, Rule as TemplateRule } from '@/types'
 import Icon from '@/components/Icon.vue'
@@ -292,7 +293,7 @@ async function loadFontsForPreview() {
         style.id = styleId
         style.textContent = `
           @font-face {
-            font-family: '${f.display_name}';
+            font-family: '${escapeCSSString(f.display_name)}';
             src: url('/static/fonts/${f.file}');
             font-display: swap;
           }
@@ -300,7 +301,7 @@ async function loadFontsForPreview() {
         document.head.appendChild(style)
         loadedFontStyleIds.push(styleId)
       }
-      await document.fonts.load(`1em '${f.display_name}'`)
+      await document.fonts.load(`1em '${escapeCSSString(f.display_name)}'`)
     }
   } catch (err) {
     console.warn('加载字体失败，预览可能使用默认字体', err)
@@ -414,7 +415,7 @@ async function buildForm() {
     try {
       const raw = localStorage.getItem(`sign_${templateId}`)
       if (raw) saved = JSON.parse(raw)
-    } catch {}
+    } catch { /* localStorage 可能被清空或数据损坏，使用默认值 */ }
   }
 
   controls.value.forEach(c => {
@@ -516,35 +517,42 @@ function validateAll(): { ok: boolean; missingRequired: boolean; validationError
   return { ok: !missingRequired && validationErrors.length === 0, missingRequired, validationErrors }
 }
 
-async function saveFields() {
+function validateAndCollectFields(): { fields: Record<string, any>; textLayerDataURL: string } | null {
   const { ok, missingRequired, validationErrors } = validateAll()
   if (!ok) {
     if (missingRequired) {
-      showToast('请填写所有必填项后再保存！', 'error')
+      showToast('请填写所有必填项后再提交！', 'error')
     } else {
       showToast('存在格式错误：\n' + validationErrors.join('\n'), 'error')
     }
-    return
+    return null
   }
+
+  const textLayerDataURL = generateTextLayerDataURL({
+    width: previewCanvas.value!.width,
+    height: previewCanvas.value!.height,
+    controls: controls.value,
+    getValue: (id) => values[id],
+    isVisible: (id) => ctx.getGroupDisplay(id) !== 'none',
+  })
+
+  const fields: Record<string, any> = {}
+  for (const ctrl of controls.value) {
+    fields[ctrl.id] = values[ctrl.id]
+  }
+
+  return { fields, textLayerDataURL }
+}
+
+async function saveFields() {
+  const data = validateAndCollectFields()
+  if (!data) return
 
   if (generating.value) return
   generating.value = true
   try {
-    const textLayerDataURL = generateTextLayerDataURL({
-      width: previewCanvas.value!.width,
-      height: previewCanvas.value!.height,
-      controls: controls.value,
-      getValue: (id) => values[id],
-      isVisible: (id) => ctx.getGroupDisplay(id) !== 'none',
-    })
-
-    const fields: Record<string, any> = {}
-    for (const ctrl of controls.value) {
-      fields[ctrl.id] = values[ctrl.id]
-    }
-
-    await api.signTemplate(parseInt(templateId), { fields, text_layer_data_url: textLayerDataURL })
-    localStorage.setItem(`sign_${templateId}`, JSON.stringify(fields))
+    await api.signTemplate(parseInt(templateId), { fields: data.fields, text_layer_data_url: data.textLayerDataURL })
+    localStorage.setItem(`sign_${templateId}`, JSON.stringify(data.fields))
     showToast('表单已保存', 'success')
   } catch (err) {
     showToast('保存失败: ' + (err as Error).message, 'error')
@@ -557,38 +565,18 @@ async function generateAndDownload() {
   if (generating.value) return
   generating.value = true
   try {
-    const { ok, missingRequired, validationErrors } = validateAll()
-    if (!ok) {
-      if (missingRequired) {
-        showToast('请填写所有必填项后再提交！', 'error')
-      } else {
-        showToast('存在格式错误：\n' + validationErrors.join('\n'), 'error')
-      }
-      return
-    }
-
-    const textLayerDataURL = generateTextLayerDataURL({
-      width: previewCanvas.value!.width,
-      height: previewCanvas.value!.height,
-      controls: controls.value,
-      getValue: (id) => values[id],
-      isVisible: (id) => ctx.getGroupDisplay(id) !== 'none',
-    })
-
-    const fields: Record<string, any> = {}
-    for (const ctrl of controls.value) {
-      fields[ctrl.id] = values[ctrl.id]
-    }
+    const data = validateAndCollectFields()
+    if (!data) return
 
     const res = await api.signTemplate(parseInt(templateId), {
-      fields,
-      text_layer_data_url: textLayerDataURL,
+      fields: data.fields,
+      text_layer_data_url: data.textLayerDataURL,
     })
     const link = document.createElement('a')
     link.href = res.image_url!
     link.download = `Signed_${templateTitle.value || 'protocol'}_${Date.now()}.png`
     link.click()
-    localStorage.setItem(`sign_${templateId}`, JSON.stringify(fields))
+    localStorage.setItem(`sign_${templateId}`, JSON.stringify(data.fields))
     showToast('签署图片已生成并下载', 'success')
   } catch (err) {
     showToast((err as Error).message, 'error')

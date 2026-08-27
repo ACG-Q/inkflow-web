@@ -311,10 +311,10 @@ export function applyRulesToControls(canvas: fabric.Canvas, rules: any[]): void 
 
   controls.forEach(ctrl => {
     ctrl.required = false
-    ctrl.minLength = null as unknown as number
-    ctrl.maxLength = null as unknown as number
-    ctrl.pattern = null as unknown as string
-    ctrl.validationType = null as unknown as string
+    ctrl.minLength = undefined
+    ctrl.maxLength = undefined
+    ctrl.pattern = undefined
+    ctrl.validationType = undefined
     if (ctrl.customType === 'checkbox') {
       ctrl._checked = false
       if (ctrl.checkMark) ctrl.checkMark.set('visible', false)
@@ -328,11 +328,12 @@ export function applyRulesToControls(canvas: fabric.Canvas, rules: any[]): void 
     } else if (rule.type === 'default_value') {
       const target = controls.find(c => c.id === rule.target)
       if (target) {
+        const defaultValue = rule.config?.default_value
         if (target.customType === 'checkbox') {
-          target._checked = rule.defaultValue === true
+          target._checked = defaultValue === true
           if (target.checkMark) target.checkMark.set('visible', target._checked)
         } else if (target.customType === 'textbox') {
-          const defaultText = rule.defaultValue || ''
+          const defaultText = defaultValue || ''
           target.set('text', defaultText)
           target.previewText = defaultText
         }

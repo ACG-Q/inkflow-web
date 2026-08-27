@@ -9,9 +9,16 @@ export interface RenderControl {
   fontFamily?: string
 }
 
-function drawPaperTexture(ctx: CanvasRenderingContext2D, width: number, height: number): void {
-  ctx.save()
-  ctx.globalCompositeOperation = 'source-over'
+let _paperTextureCache: HTMLCanvasElement | null = null
+
+function getPaperTexture(width: number, height: number): HTMLCanvasElement {
+  if (_paperTextureCache && _paperTextureCache.width === width && _paperTextureCache.height === height) {
+    return _paperTextureCache
+  }
+  const c = document.createElement('canvas')
+  c.width = width
+  c.height = height
+  const ctx = c.getContext('2d')!
   ctx.fillStyle = 'rgba(248, 245, 230, 0.12)'
   ctx.fillRect(0, 0, width, height)
   for (let i = 0; i < 200; i++) {
@@ -26,6 +33,14 @@ function drawPaperTexture(ctx: CanvasRenderingContext2D, width: number, height: 
     ctx.fillStyle = `rgba(80, 60, 40, ${Math.random() * 0.1})`
     ctx.fillRect(Math.random() * width, Math.random() * height, 1, 1)
   }
+  _paperTextureCache = c
+  return c
+}
+
+function drawPaperTexture(ctx: CanvasRenderingContext2D, width: number, height: number): void {
+  ctx.save()
+  ctx.globalCompositeOperation = 'source-over'
+  ctx.drawImage(getPaperTexture(width, height), 0, 0)
   ctx.restore()
 }
 

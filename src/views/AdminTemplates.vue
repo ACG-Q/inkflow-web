@@ -7,9 +7,12 @@
       </Button>
     </div>
 
-    <div v-if="loading" class="flex items-center justify-center gap-2 py-16 text-muted-foreground">
-      <span class="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" aria-hidden="true" />
-      加载模板列表中...
+    <div v-if="loading" class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <div v-for="i in 6" :key="i" class="rounded-2xl border bg-card p-5 animate-pulse">
+        <div class="aspect-[16/10] rounded-lg bg-muted mb-3"></div>
+        <div class="h-5 bg-muted rounded w-2/3 mb-2"></div>
+        <div class="h-3 bg-muted rounded w-1/3"></div>
+      </div>
     </div>
 
     <div v-else-if="!templates.length && !loadError"
@@ -38,13 +41,13 @@
       <Card v-for="t in templates" :key="t.id"
             class="group relative flex flex-col gap-0 overflow-hidden rounded-xl bg-card p-0 shadow-sm ring-1 ring-foreground/10 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl hover:ring-primary/30"
             :id="`tpl-card-${t.id}`">
-        <Button variant="ghost" size="icon-sm" :aria-label="`删除模板 ${t.name || '未命名模板'}`"
-                class="absolute top-3 right-3 z-20 size-7 bg-card/85 text-muted-foreground opacity-0 backdrop-blur transition-all hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
+        <Button variant="ghost" size="icon" :aria-label="`删除模板 ${t.name || '未命名模板'}`"
+                class="absolute top-3 right-3 z-[var(--z-dropdown)] h-11 w-11 bg-card/85 text-muted-foreground opacity-0 backdrop-blur transition-all hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
                 @click="deleteTemplate(t)">
           <Icon name="trash" :size="14" />
         </Button>
         <div class="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-muted to-border">
-          <img v-if="t.bg_image_url" :src="t.bg_image_url" alt="bg" loading="lazy"
+          <img v-if="t.bg_image_url" :src="t.bg_image_url" alt="bg" loading="lazy" width="320" height="200"
                class="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06]" />
           <div v-else class="flex h-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-primary/15 via-card to-muted text-muted-foreground">
             <Icon name="file-text" :size="32" />

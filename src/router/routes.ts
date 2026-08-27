@@ -27,4 +27,8 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@/views/AdminEditor.vue'),
     meta: { requiresAuth: true },
   },
+  {
+    path: '/:pathMatch(.*)*',
+    redirect: '/',
+  },
 ]
