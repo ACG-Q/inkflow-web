@@ -411,11 +411,6 @@ async function buildForm() {
     } catch {
       console.warn('加载签署记录失败，使用默认值')
     }
-  } else {
-    try {
-      const raw = localStorage.getItem(`sign_${templateId}`)
-      if (raw) saved = JSON.parse(raw)
-    } catch { /* localStorage 可能被清空或数据损坏，使用默认值 */ }
   }
 
   controls.value.forEach(c => {
@@ -552,7 +547,6 @@ async function saveFields() {
   generating.value = true
   try {
     await api.signTemplate(parseInt(templateId), { fields: data.fields, text_layer_data_url: data.textLayerDataURL })
-    localStorage.setItem(`sign_${templateId}`, JSON.stringify(data.fields))
     showToast('表单已保存', 'success')
   } catch (err) {
     showToast('保存失败: ' + (err as Error).message, 'error')
@@ -576,7 +570,6 @@ async function generateAndDownload() {
     link.href = res.image_url!
     link.download = `Signed_${templateTitle.value || 'protocol'}_${Date.now()}.png`
     link.click()
-    localStorage.setItem(`sign_${templateId}`, JSON.stringify(data.fields))
     showToast('签署图片已生成并下载', 'success')
   } catch (err) {
     showToast((err as Error).message, 'error')
