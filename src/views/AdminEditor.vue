@@ -47,7 +47,7 @@
       <aside class="z-[var(--z-sidebar)] flex w-[280px] shrink-0 flex-col gap-5 overflow-y-auto border-r border-border bg-card p-4 transition-all duration-300 max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:top-[calc(3.5rem+var(--nav-h,0px))] max-lg:z-90 max-lg:shadow-xl" :class="{ 'max-lg:-translate-x-full': !leftSidebarOpen }">
         <section class="flex flex-col gap-2">
           <h3 class="ml-0.5 mb-1 flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase"><Icon name="image" /> 画板底图</h3>
-          <input type="file" id="fileInput" accept=".pdf,image/*" class="hidden" @change="onFileChange" />
+          <input type="file" id="fileInput" accept=".pdf,image/*" class="hidden" aria-label="选择画板底图文件" @change="onFileChange" />
           <Button variant="outline" class="h-[38px] w-full justify-start rounded-[10px]" @click="triggerFileInput"><Icon name="folder" /><span>{{ selectedFile ? '重新选择文件' : '选择文件' }}</span></Button>
           <Button class="h-[38px] w-full rounded-[10px]" :disabled="!selectedFile" @click="onUpload"><Icon name="upload" /><span>开始上传</span></Button>
           <p v-if="selectedFile" class="m-0 truncate rounded-lg bg-muted px-2.5 py-1.5 text-xs text-muted-foreground" :title="selectedFile.name">{{ selectedFile.name }}</p>

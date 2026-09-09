@@ -85,19 +85,7 @@
           </span>
         </Card>
       </router-link>
-      <Card class="group relative flex h-full cursor-pointer flex-col items-start gap-2 rounded-xl p-4 shadow-sm transition-all hover:-translate-y-1 hover:border-primary/60 hover:shadow-xl sm:rounded-2xl sm:p-6"
-            @click="triggerImport">
-        <div class="mb-1 flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary transition-all duration-200 group-hover:bg-primary/20 sm:mb-1.5 sm:h-12 sm:w-12">
-          <Icon name="download" :size="20" />
-        </div>
-        <div class="text-base font-bold text-foreground sm:text-lg">导入模板</div>
-        <div class="text-xs leading-relaxed text-muted-foreground sm:text-sm">从 ZIP 包导入协议模板（含背景图）</div>
-        <span class="absolute top-3 right-3 flex h-6 w-6 items-center justify-center rounded-full bg-muted text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 sm:top-4">
-          <Icon name="arrow-right" :size="14" />
-        </span>
-      </Card>
     </div>
-    <input ref="importFileInput" type="file" accept=".zip" class="hidden" @change="onImportChange" />
   </div>
 </template>
 
@@ -108,11 +96,9 @@ import type { AdminStats } from '@/types'
 import Icon from '@/components/Icon.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import { Card } from '@/components/ui/card'
-import { showToast } from '@/composables/useToast'
 
 const stats = ref<AdminStats | null>(null)
 const statsLoading = ref(true)
-const importFileInput = ref<HTMLInputElement | null>(null)
 
 async function loadStats() {
   statsLoading.value = true
@@ -124,24 +110,6 @@ async function loadStats() {
   } finally {
     statsLoading.value = false
   }
-}
-
-function triggerImport() {
-  importFileInput.value?.click()
-}
-
-async function onImportChange(e: Event) {
-  const input = e.target as HTMLInputElement
-  const file = input.files?.[0]
-  if (!file) return
-  try {
-    const data = await api.importTemplate(file)
-    showToast(`模板"${data.name}"导入成功！`, 'success')
-    loadStats()
-  } catch (err) {
-    showToast('导入失败: ' + (err as Error).message, 'error')
-  }
-  input.value = ''
 }
 
 onMounted(loadStats)

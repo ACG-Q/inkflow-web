@@ -1,7 +1,19 @@
 <template>
   <div class="mx-auto max-w-6xl px-4 py-8">
-    <div class="mb-8">
+    <div class="mb-8 flex items-center justify-between gap-4">
       <PageHeader icon="list" title="签署记录" description="查看所有签署历史，预览或下载签署图片" />
+      <div class="flex items-center gap-2">
+        <span class="text-sm text-muted-foreground">排序：</span>
+        <Select v-model="sortBy" @update:model-value="loadRecords">
+          <SelectTrigger class="w-[140px] h-9">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="time_desc">时间倒序</SelectItem>
+            <SelectItem value="time_asc">时间正序</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
     </div>
 
     <div v-if="recordsLoading" class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -110,12 +122,19 @@
     </div>
 
     <Dialog v-model:open="fieldsModalOpen">
-      <DialogContent class="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle class="flex items-center gap-2"><Icon name="file-text" :size="16" /> 填写内容详情</DialogTitle>
-        </DialogHeader>
+      <DialogContent class="sm:max-w-md" :show-close-button="false">
+        <div class="flex items-center justify-between">
+          <h3 class="flex items-center gap-2 text-base font-semibold text-foreground">
+            <Icon name="file-text" :size="16" /> 填写内容详情
+          </h3>
+          <div class="flex items-center gap-2">
+            <Button v-if="fieldEntries.length" variant="outline" size="sm" class="gap-1.5" @click="copyFields">
+              <Icon name="copy" :size="14" /> 复制
+            </Button>
+          </div>
+        </div>
         <div v-if="fieldEntries.length"
-             class="rounded-lg border border-border/60 bg-muted/20 px-5 py-3">
+             class="overflow-y-auto max-h-[60vh] rounded-lg border border-border/60 bg-muted/20 px-5 py-3">
           <div v-for="(entry, idx) in fieldEntries" :key="entry[0]"
                class="flex items-baseline gap-0 text-[13px] leading-9"
                :class="idx < fieldEntries.length - 1 ? 'border-b border-dotted border-border/40' : ''">
@@ -144,19 +163,16 @@
       </DialogContent>
     </Dialog>
 
-    <Dialog v-model:open="previewOpen">
-      <DialogContent class="w-auto min-w-0 max-w-[90vw]">
-        <DialogHeader>
-          <DialogTitle class="flex items-center gap-2"><Icon name="eye" :size="16" /> 签署图片预览</DialogTitle>
-        </DialogHeader>
-        <img :src="previewImageUrl ?? undefined" alt="签署图片" loading="lazy" class="mx-auto max-h-[70vh] max-w-full rounded-lg" />
+    <Dialog v-model:open="previewImageOpen">
+      <DialogContent class="sm:max-w-2xl" :show-close-button="false">
+        <img v-if="previewImageUrl" :src="previewImageUrl" alt="签署图片" loading="lazy" class="max-h-[70vh] w-full rounded-lg object-contain" />
       </DialogContent>
     </Dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '@/api'
 import type { SigningRecord } from '@/types'
@@ -167,12 +183,14 @@ import { useConfirm } from '@/composables/useConfirm'
 import { formatDate } from '@/utils/date'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent } from '@/components/ui/dialog'
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import {
   Table,
   TableBody,
@@ -190,15 +208,10 @@ const templateControlsCache = ref(new Map<number, { id: string; label: string; t
 const fieldsModalOpen = ref(false)
 const fieldEntries = ref<[string, string, string, string, boolean][]>([])
 const previewImageUrl = ref<string | null>(null)
+const previewImageOpen = ref(false)
+const sortBy = ref('time_desc')
 const { confirm } = useConfirm()
 const router = useRouter()
-
-const previewOpen = computed({
-  get: () => previewImageUrl.value !== null,
-  set: (v: boolean) => {
-    if (!v) previewImageUrl.value = null
-  },
-})
 
 async function fetchTemplateControls(templateId: number) {
   if (templateControlsCache.value.has(templateId)) return templateControlsCache.value.get(templateId)!
@@ -238,6 +251,7 @@ async function showFields(record: SigningRecord) {
 
 function previewImage(url: string) {
   previewImageUrl.value = url
+  previewImageOpen.value = true
 }
 
 async function remove(recordId: number) {
@@ -255,11 +269,22 @@ function rework(record: SigningRecord) {
   router.push({ name: 'sign', query: { template_id: String(record.template_id), record_id: String(record.id) } })
 }
 
+function copyFields() {
+  const text = fieldEntries.value
+    .map(([key, val, label]) => `${label}: ${val || ''}`)
+    .join('\n')
+  navigator.clipboard.writeText(text).then(() => {
+    showToast('已复制到剪贴板', 'success')
+  }).catch(() => {
+    showToast('复制失败', 'error')
+  })
+}
+
 async function loadRecords() {
   recordsLoading.value = true
   recordsError.value = false
   try {
-    records.value = await api.listRecords()
+    records.value = await api.listRecords(1, 100, sortBy.value)
   } catch (err) {
     recordsError.value = true
     recordsErrorMessage.value = (err as Error).message

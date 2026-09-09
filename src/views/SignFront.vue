@@ -64,6 +64,12 @@
           <span>填写表单后可保存或生成签署文件</span>
         </div>
 
+        <div class="mb-3">
+          <Button variant="outline" size="sm" class="w-full gap-1.5" @click="pasteFields">
+            <Icon name="file-text" :size="14" /> 粘贴表单数据
+          </Button>
+        </div>
+
         <div class="flex flex-col gap-3">
           <template v-for="ctrl in controls" :key="ctrl.id">
             <div
@@ -131,7 +137,7 @@
 
     <Teleport to="body">
       <Transition name="fade">
-        <div v-if="generating" class="fixed inset-0 z-[var(--z-modal)] flex flex-col items-center justify-center gap-5 bg-black/70 backdrop-blur-sm">
+        <div v-if="generating" class="fixed inset-0 z-[var(--z-modal)] flex flex-col items-center justify-center gap-5 bg-black/70 backdrop-blur-sm" role="status" aria-live="assertive" aria-label="正在生成签署文件">
           <div class="relative">
             <div class="h-14 w-14 animate-spin rounded-full border-[3px] border-white/10 border-t-primary"></div>
             <div class="absolute inset-0 flex items-center justify-center">
@@ -148,7 +154,7 @@
 
     <Teleport to="body">
       <Transition name="fade">
-        <div v-if="showMobilePreview" class="fixed inset-0 z-[var(--z-overlay)] flex flex-col bg-zinc-900 sm:hidden">
+        <div v-if="showMobilePreview" class="fixed inset-0 z-[var(--z-overlay)] flex flex-col bg-zinc-900 sm:hidden" role="dialog" aria-modal="true" aria-label="签署预览" @keydown.escape="showMobilePreview = false">
           <div class="flex shrink-0 items-center justify-between border-b border-border/10 px-4 py-3">
             <span class="text-sm font-medium text-white">签署预览</span>
             <Button variant="ghost" size="icon" class="h-11 w-11 text-white" aria-label="关闭预览" @click="showMobilePreview = false">
@@ -446,6 +452,49 @@ function onCheck(ctrl: FormControl, checked: boolean | 'indeterminate') {
   errors[ctrl.id] = errs.join('；')
   applyAllRules(ctx, rules.value, ctrl.id)
   scheduleRender()
+}
+
+async function pasteFields() {
+  try {
+    const text = await navigator.clipboard.readText()
+    if (!text) {
+      showToast('剪贴板为空', 'error')
+      return
+    }
+    let filled = 0
+    const lines = text.split('\n')
+    for (const line of lines) {
+      const trimmed = line.trim()
+      if (!trimmed) continue
+      const colonIdx = trimmed.indexOf(':')
+      if (colonIdx === -1) continue
+      const label = trimmed.slice(0, colonIdx).trim()
+      const val = trimmed.slice(colonIdx + 1).trim()
+      const ctrl = controls.value.find(c => c.label === label || c.id === label)
+      if (ctrl) {
+        if (ctrl.type === 'checkbox') {
+          const checked = val === 'true' || val === '勾选' || val === '1'
+          values[ctrl.id] = checked
+        } else {
+          values[ctrl.id] = val
+        }
+        filled++
+      }
+    }
+    if (filled > 0) {
+      showToast(`已填充 ${filled} 个字段`, 'success')
+      controls.value.forEach(c => {
+        const errs = validateField(c, values[c.id])
+        errors[c.id] = errs.join('；')
+      })
+      applyAllRules(ctx, rules.value, '')
+      scheduleRender()
+    } else {
+      showToast('未匹配到任何字段，请检查格式', 'error')
+    }
+  } catch {
+    showToast('无法读取剪贴板', 'error')
+  }
 }
 
 function renderPreview() {

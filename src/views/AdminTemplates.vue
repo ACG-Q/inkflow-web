@@ -2,10 +2,16 @@
   <div class="mx-auto max-w-6xl px-4 py-8">
     <div class="mb-8 flex items-center justify-between gap-4">
       <PageHeader icon="file-text" title="模板管理" description="查看和管理所有协议模板" />
-      <Button size="sm" class="rounded-full shadow-sm" as-child>
-        <router-link to="/admin/editor"><Icon name="plus" :size="16" /> 新建模板</router-link>
-      </Button>
+      <div class="flex items-center gap-2">
+        <Button variant="outline" size="sm" class="rounded-full shadow-sm" @click="triggerImport">
+          <Icon name="download" :size="16" /> 导入模板
+        </Button>
+        <Button size="sm" class="rounded-full shadow-sm" as-child>
+          <router-link to="/admin/editor"><Icon name="plus" :size="16" /> 新建模板</router-link>
+        </Button>
+      </div>
     </div>
+    <input ref="importFileInput" type="file" accept=".zip" class="hidden" aria-label="选择要导入的模板 ZIP 文件" @change="onImportChange" />
 
     <div v-if="loading" class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
       <div v-for="i in 6" :key="i" class="rounded-2xl border bg-card p-5 animate-pulse">
@@ -60,9 +66,13 @@
           <p class="text-xs text-muted-foreground">
             创建于 {{ formatDate(t.created_at) }}
           </p>
-          <div class="mt-auto pt-2">
-            <Button size="sm" class="w-full rounded-full shadow-sm transition-transform active:scale-[0.98]" as-child>
-              <router-link :to="`/admin/editor?id=${t.id}`"><Icon name="pencil" :size="14" /> 编辑模板</router-link>
+          <div class="mt-auto flex gap-2 pt-2">
+            <Button size="sm" class="flex-1 rounded-full shadow-sm transition-transform active:scale-[0.98]" as-child>
+              <router-link :to="`/admin/editor?id=${t.id}`"><Icon name="pencil" :size="14" /> 编辑</router-link>
+            </Button>
+            <Button size="sm" variant="outline" class="rounded-full shadow-sm transition-transform active:scale-[0.98]"
+                    :disabled="exporting === t.id" @click.stop="exportTemplateItem(t)">
+              <Icon name="download" :size="14" :class="{ 'animate-spin': exporting === t.id }" /> 导出
             </Button>
           </div>
         </div>
@@ -85,6 +95,8 @@ import { useConfirm } from '@/composables/useConfirm'
 const templates = ref<Template[]>([])
 const loading = ref(true)
 const loadError = ref(false)
+const exporting = ref<number | string | null>(null)
+const importFileInput = ref<HTMLInputElement | null>(null)
 const { confirm } = useConfirm()
 
 function formatDate(iso?: string) {
@@ -119,6 +131,44 @@ async function deleteTemplate(t: Template) {
     }
   } catch (err) {
     showToast((err as Error).message || '请求失败，请检查网络', 'error')
+  }
+}
+
+function triggerImport() {
+  importFileInput.value?.click()
+}
+
+async function onImportChange(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  try {
+    const data = await api.importTemplate(file)
+    showToast(`模板"${data.name}"导入成功！`, 'success')
+    fetchTemplates()
+  } catch (err) {
+    showToast('导入失败: ' + (err as Error).message, 'error')
+  }
+  input.value = ''
+}
+
+async function exportTemplateItem(t: Template) {
+  exporting.value = t.id
+  try {
+    const { blob, filename } = await api.exportTemplate(t.id)
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.download = filename
+    a.href = url
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+    showToast('导出成功', 'success')
+  } catch (err) {
+    showToast('导出失败: ' + (err as Error).message, 'error')
+  } finally {
+    exporting.value = null
   }
 }
 

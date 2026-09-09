@@ -19,7 +19,13 @@
       </div>
       <div class="site-nav-right">
         <UserMenu />
-        <button class="site-nav-hamburger" @click="menuOpen = !menuOpen" :aria-label="menuOpen ? '关闭菜单' : '打开菜单'">
+        <button
+          ref="hamburgerRef"
+          class="site-nav-hamburger"
+          :aria-expanded="menuOpen"
+          :aria-label="menuOpen ? '关闭菜单' : '打开菜单'"
+          @click="menuOpen = !menuOpen"
+        >
           <Icon :name="menuOpen ? 'x' : 'list'" :size="20" />
         </button>
       </div>
@@ -28,13 +34,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import UserMenu from '@/components/UserMenu.vue'
 import Icon from '@/components/Icon.vue'
 
 const route = useRoute()
 const menuOpen = ref(false)
+const hamburgerRef = ref<HTMLElement | null>(null)
 
 const navLinks = [
   { to: '/admin', label: '仪表盘', match: (p: string) => p === '/admin' },
@@ -43,6 +50,36 @@ const navLinks = [
   { to: '/admin/records', label: '签署记录', match: (p: string) => p.startsWith('/admin/records') },
   { to: '/admin/settings', label: '手写设置', match: (p: string) => p.startsWith('/admin/settings') },
 ]
+
+function onClickOutside(e: MouseEvent) {
+  if (!menuOpen.value) return
+  const target = e.target as Node
+  if (hamburgerRef.value?.contains(target)) return
+  if ((target as HTMLElement).closest('.site-nav-links')) return
+  menuOpen.value = false
+}
+
+function onKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && menuOpen.value) {
+    menuOpen.value = false
+    hamburgerRef.value?.focus()
+  }
+}
+
+watch(menuOpen, (open) => {
+  if (open) {
+    document.addEventListener('click', onClickOutside, true)
+    document.addEventListener('keydown', onKeydown)
+  } else {
+    document.removeEventListener('click', onClickOutside, true)
+    document.removeEventListener('keydown', onKeydown)
+  }
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', onClickOutside, true)
+  document.removeEventListener('keydown', onKeydown)
+})
 </script>
 
 <style scoped>
@@ -133,6 +170,8 @@ const navLinks = [
   color: var(--color-foreground);
   cursor: pointer;
   border-radius: 8px;
+  position: relative;
+  z-index: 110;
 }
 .site-nav-hamburger:hover {
   background: var(--color-secondary);
@@ -146,7 +185,6 @@ const navLinks = [
     display: flex;
   }
   .site-nav-links {
-    display: none;
     position: absolute;
     top: 58px;
     left: 0;
@@ -154,12 +192,23 @@ const navLinks = [
     background: var(--color-card);
     border-bottom: 1px solid var(--color-border);
     flex-direction: column;
-    padding: 0.5rem 1rem;
-    gap: 0.25rem;
-    z-index: 99;
+    padding: 0;
+    gap: 0;
+    z-index: 105;
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(-8px);
+    transition: max-height 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+                opacity 0.2s ease,
+                transform 0.2s ease,
+                padding 0.25s ease;
   }
   .site-nav-links.open {
-    display: flex;
+    max-height: 400px;
+    opacity: 1;
+    transform: translateY(0);
+    padding: 0.5rem 1rem;
   }
   .site-nav-link {
     width: 100%;

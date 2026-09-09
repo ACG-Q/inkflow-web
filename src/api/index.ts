@@ -315,6 +315,10 @@ export const api = {
     }
     const blob = await res.blob()
     const disposition = res.headers.get('Content-Disposition') || ''
+    const utf8Match = disposition.match(/filename\*=UTF-8''(.+)/)
+    if (utf8Match) {
+      return { blob, filename: decodeURIComponent(utf8Match[1]) }
+    }
     const match = disposition.match(/filename="?([^";]+)/)
     return { blob, filename: match ? match[1] : `template_${id}.zip` }
   },
@@ -331,8 +335,8 @@ export const api = {
         text_layer_data: data.text_layer_data_url ?? '',
       }),
     }),
-  listRecords: (page = 1, pageSize = 100) =>
-    request<PageData<GoRecord>>(`/records?page=${page}&page_size=${pageSize}`).then(
+  listRecords: (page = 1, pageSize = 100, sort = 'time_desc') =>
+    request<PageData<GoRecord>>(`/records?page=${page}&page_size=${pageSize}&sort=${sort}`).then(
       d => d.items.map(fromGoRecord),
     ),
   getRecord: (id: number | string) =>

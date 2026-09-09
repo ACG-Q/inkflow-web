@@ -35,7 +35,7 @@
       <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
           <input id="fontFileInput" ref="fileInput" type="file" multiple accept=".ttf,.otf,.woff,.woff2"
-                 class="hidden" @change="onFileChange" />
+                 class="hidden" aria-label="选择字体文件" @change="onFileChange" />
           <Button type="button" variant="outline" @click="fileInput?.click()">
             <Icon name="folder" :size="15" /> 选择文件
           </Button>
@@ -84,6 +84,7 @@
                :style="{ fontFamily: `'${escapeCSSString(font.display_name)}', monospace` }">Aa Bb 123</div>
           <div class="mt-3 flex items-center justify-between gap-2">
             <Input v-if="editingId === font.id" v-model="editingName" class="h-8"
+                   aria-label="编辑字体名称"
                    @keyup.enter="saveRename(font)" @blur="saveRename(font)" />
             <span v-else class="min-w-0 truncate text-sm font-semibold text-foreground" :title="font.display_name">
               {{ font.display_name }}

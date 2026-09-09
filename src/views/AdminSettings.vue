@@ -23,6 +23,7 @@
           <div class="space-y-1.5">
             <Label>墨迹透明度下限（0–1）</Label>
             <Input v-model.number="form.ink_opacity_min" type="number" min="0" max="1" step="0.01"
+                   aria-label="墨迹透明度下限"
                    :class="{ 'border-destructive': fieldErrors.ink_opacity_min }"
                    @blur="validateField('ink_opacity_min', form.ink_opacity_min)" />
             <p v-if="fieldErrors.ink_opacity_min" class="text-xs text-destructive">{{ fieldErrors.ink_opacity_min }}</p>
@@ -30,6 +31,7 @@
           <div class="space-y-1.5">
             <Label>墨迹透明度上限（0–1）</Label>
             <Input v-model.number="form.ink_opacity_max" type="number" min="0" max="1" step="0.01"
+                   aria-label="墨迹透明度上限"
                    :class="{ 'border-destructive': fieldErrors.ink_opacity_max }"
                    @blur="validateField('ink_opacity_max', form.ink_opacity_max)" />
             <p v-if="fieldErrors.ink_opacity_max" class="text-xs text-destructive">{{ fieldErrors.ink_opacity_max }}</p>
@@ -37,6 +39,7 @@
           <div class="space-y-1.5">
             <Label>字间距</Label>
             <Input v-model.number="form.char_spacing" type="number" min="0" step="0.1"
+                   aria-label="字间距"
                    :class="{ 'border-destructive': fieldErrors.char_spacing }"
                    @blur="validateField('char_spacing', form.char_spacing)" />
             <p v-if="fieldErrors.char_spacing" class="text-xs text-destructive">{{ fieldErrors.char_spacing }}</p>
@@ -44,6 +47,7 @@
           <div class="space-y-1.5">
             <Label>字符抖动</Label>
             <Input v-model.number="form.char_jitter" type="number" min="0" step="0.1"
+                   aria-label="字符抖动"
                    :class="{ 'border-destructive': fieldErrors.char_jitter }"
                    @blur="validateField('char_jitter', form.char_jitter)" />
             <p v-if="fieldErrors.char_jitter" class="text-xs text-destructive">{{ fieldErrors.char_jitter }}</p>
@@ -51,6 +55,7 @@
           <div class="space-y-1.5">
             <Label>字符旋转</Label>
             <Input v-model.number="form.char_rotation" type="number" min="0" step="0.1"
+                   aria-label="字符旋转"
                    :class="{ 'border-destructive': fieldErrors.char_rotation }"
                    @blur="validateField('char_rotation', form.char_rotation)" />
             <p v-if="fieldErrors.char_rotation" class="text-xs text-destructive">{{ fieldErrors.char_rotation }}</p>
@@ -58,6 +63,7 @@
           <div class="space-y-1.5">
             <Label>基线漂移</Label>
             <Input v-model.number="form.baseline_drift" type="number" min="0" step="0.1"
+                   aria-label="基线漂移"
                    :class="{ 'border-destructive': fieldErrors.baseline_drift }"
                    @blur="validateField('baseline_drift', form.baseline_drift)" />
             <p v-if="fieldErrors.baseline_drift" class="text-xs text-destructive">{{ fieldErrors.baseline_drift }}</p>
@@ -65,6 +71,7 @@
           <div class="space-y-1.5">
             <Label>全局倾斜</Label>
             <Input v-model.number="form.global_tilt" type="number" step="0.1"
+                   aria-label="全局倾斜"
                    :class="{ 'border-destructive': fieldErrors.global_tilt }"
                    @blur="validateField('global_tilt', form.global_tilt)" />
             <p v-if="fieldErrors.global_tilt" class="text-xs text-destructive">{{ fieldErrors.global_tilt }}</p>
@@ -72,6 +79,7 @@
           <div class="space-y-1.5">
             <Label>阴影模糊</Label>
             <Input v-model.number="form.shadow_blur" type="number" min="0" step="0.1"
+                   aria-label="阴影模糊"
                    :class="{ 'border-destructive': fieldErrors.shadow_blur }"
                    @blur="validateField('shadow_blur', form.shadow_blur)" />
             <p v-if="fieldErrors.shadow_blur" class="text-xs text-destructive">{{ fieldErrors.shadow_blur }}</p>
@@ -88,6 +96,7 @@
           <div class="space-y-1.5">
             <Label>纸张不透明度（0–1）</Label>
             <Input v-model.number="form.paper_opacity" type="number" min="0" max="1" step="0.01"
+                   aria-label="纸张不透明度"
                    :class="{ 'border-destructive': fieldErrors.paper_opacity }"
                    @blur="validateField('paper_opacity', form.paper_opacity)" />
             <p v-if="fieldErrors.paper_opacity" class="text-xs text-destructive">{{ fieldErrors.paper_opacity }}</p>
@@ -95,6 +104,7 @@
           <div class="space-y-1.5">
             <Label>纤维数量</Label>
             <Input v-model.number="form.fiber_count" type="number" min="0" step="1"
+                   aria-label="纤维数量"
                    :class="{ 'border-destructive': fieldErrors.fiber_count }"
                    @blur="validateField('fiber_count', form.fiber_count)" />
             <p v-if="fieldErrors.fiber_count" class="text-xs text-destructive">{{ fieldErrors.fiber_count }}</p>
@@ -102,6 +112,7 @@
           <div class="space-y-1.5">
             <Label>纸点数</Label>
             <Input v-model.number="form.dot_count" type="number" min="0" step="1"
+                   aria-label="纸点数"
                    :class="{ 'border-destructive': fieldErrors.dot_count }"
                    @blur="validateField('dot_count', form.dot_count)" />
             <p v-if="fieldErrors.dot_count" class="text-xs text-destructive">{{ fieldErrors.dot_count }}</p>
@@ -112,6 +123,7 @@
           <div class="space-y-1.5">
             <Label>墨渍出现概率（0–1）</Label>
             <Input v-model.number="form.ink_spots_chance" type="number" min="0" max="1" step="0.01"
+                   aria-label="墨渍出现概率"
                    :class="{ 'border-destructive': fieldErrors.ink_spots_chance }"
                    @blur="validateField('ink_spots_chance', form.ink_spots_chance)" />
             <p v-if="fieldErrors.ink_spots_chance" class="text-xs text-destructive">{{ fieldErrors.ink_spots_chance }}</p>
@@ -119,6 +131,7 @@
           <div class="space-y-1.5">
             <Label>墨渍最多数量</Label>
             <Input v-model.number="form.ink_spots_max" type="number" min="0" step="1"
+                   aria-label="墨渍最多数量"
                    :class="{ 'border-destructive': fieldErrors.ink_spots_max }"
                    @blur="validateField('ink_spots_max', form.ink_spots_max)" />
             <p v-if="fieldErrors.ink_spots_max" class="text-xs text-destructive">{{ fieldErrors.ink_spots_max }}</p>
@@ -135,6 +148,7 @@
           <div class="space-y-1.5">
             <Label>批量导入数量上限</Label>
             <Input v-model.number="batchLimit" type="number" min="0" step="1"
+                   aria-label="批量导入数量上限"
                    :class="{ 'border-destructive': fieldErrors.batchLimit }"
                    @blur="validateField('batchLimit', batchLimit)" />
             <p v-if="fieldErrors.batchLimit" class="text-xs text-destructive">{{ fieldErrors.batchLimit }}</p>
