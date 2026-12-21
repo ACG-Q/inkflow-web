@@ -1,10 +1,13 @@
 <template>
-  <router-view />
-  <Toaster position="top-center" />
-  <ConfirmDialog />
+  <TooltipProvider>
+    <router-view />
+    <Toaster position="top-center" />
+    <ConfirmDialog />
+  </TooltipProvider>
 </template>
 
 <script setup lang="ts">
 import { Toaster } from '@/components/ui/sonner'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 </script>

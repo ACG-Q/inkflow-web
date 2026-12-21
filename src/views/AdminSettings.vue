@@ -1,177 +1,294 @@
 <template>
-  <div class="mx-auto max-w-4xl px-4 py-8">
-    <div class="mb-8">
-      <PageHeader icon="hand" title="手写设置" description="配置签署图片的手写效果参数，保存后对新签署立即生效" />
+  <InkPage title="手写设置" description="配置签署图片的手写效果参数，保存后对新的签署立即生效" narrow>
+    <div v-if="loading" class="ink-loading" role="status">
+      <InkSpinner />
+      <span>加载设置...</span>
     </div>
 
-    <div v-if="loading" class="py-16 text-center text-muted-foreground">加载设置...</div>
+    <form v-else class="ink-settings-grid" @submit.prevent="save">
+      <div class="flex flex-col gap-[18px]">
+        <section class="ink-card ink-form-card">
+          <h2>基础参数</h2>
+          <p class="ink-hint">选择书写字体，并控制墨迹浓淡与字迹自然度</p>
+          <div class="ink-field-grid">
+            <InkFormField label="字体" for-id="settings-font" class="ink-field--wide">
+              <Select v-model="form.font_family">
+                <SelectTrigger id="settings-font" class="w-full">
+                  <SelectValue placeholder="选择字体" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="sans-serif">sans-serif（系统默认）</SelectItem>
+                  <SelectItem v-for="f in fonts" :key="f.id" :value="f.file">{{ f.display_name }}</SelectItem>
+                </SelectContent>
+              </Select>
+            </InkFormField>
+            <InkFormField label="墨迹透明度下限（0–1）" for-id="settings-opacity-min" :error="fieldErrors.ink_opacity_min">
+              <Input
+                id="settings-opacity-min"
+                v-model.number="form.ink_opacity_min"
+                type="number"
+                min="0"
+                max="1"
+                step="0.01"
+                aria-label="墨迹透明度下限"
+                :aria-invalid="!!fieldErrors.ink_opacity_min"
+                :class="{ 'border-destructive': fieldErrors.ink_opacity_min }"
+                @blur="validateField('ink_opacity_min', form.ink_opacity_min)"
+              />
+            </InkFormField>
+            <InkFormField label="墨迹透明度上限（0–1）" for-id="settings-opacity-max" :error="fieldErrors.ink_opacity_max">
+              <Input
+                id="settings-opacity-max"
+                v-model.number="form.ink_opacity_max"
+                type="number"
+                min="0"
+                max="1"
+                step="0.01"
+                aria-label="墨迹透明度上限"
+                :aria-invalid="!!fieldErrors.ink_opacity_max"
+                :class="{ 'border-destructive': fieldErrors.ink_opacity_max }"
+                @blur="validateField('ink_opacity_max', form.ink_opacity_max)"
+              />
+            </InkFormField>
+            <InkFormField label="字间距" for-id="settings-char-spacing" :error="fieldErrors.char_spacing">
+              <Input
+                id="settings-char-spacing"
+                v-model.number="form.char_spacing"
+                type="number"
+                min="0"
+                step="0.1"
+                aria-label="字间距"
+                :aria-invalid="!!fieldErrors.char_spacing"
+                :class="{ 'border-destructive': fieldErrors.char_spacing }"
+                @blur="validateField('char_spacing', form.char_spacing)"
+              />
+            </InkFormField>
+            <InkFormField label="字符抖动" for-id="settings-char-jitter" :error="fieldErrors.char_jitter">
+              <Input
+                id="settings-char-jitter"
+                v-model.number="form.char_jitter"
+                type="number"
+                min="0"
+                step="0.1"
+                aria-label="字符抖动"
+                :aria-invalid="!!fieldErrors.char_jitter"
+                :class="{ 'border-destructive': fieldErrors.char_jitter }"
+                @blur="validateField('char_jitter', form.char_jitter)"
+              />
+            </InkFormField>
+            <InkFormField label="字符旋转" for-id="settings-char-rotation" :error="fieldErrors.char_rotation">
+              <Input
+                id="settings-char-rotation"
+                v-model.number="form.char_rotation"
+                type="number"
+                min="0"
+                step="0.1"
+                aria-label="字符旋转"
+                :aria-invalid="!!fieldErrors.char_rotation"
+                :class="{ 'border-destructive': fieldErrors.char_rotation }"
+                @blur="validateField('char_rotation', form.char_rotation)"
+              />
+            </InkFormField>
+            <InkFormField label="基线漂移" for-id="settings-baseline-drift" :error="fieldErrors.baseline_drift">
+              <Input
+                id="settings-baseline-drift"
+                v-model.number="form.baseline_drift"
+                type="number"
+                min="0"
+                step="0.1"
+                aria-label="基线漂移"
+                :aria-invalid="!!fieldErrors.baseline_drift"
+                :class="{ 'border-destructive': fieldErrors.baseline_drift }"
+                @blur="validateField('baseline_drift', form.baseline_drift)"
+              />
+            </InkFormField>
+            <InkFormField label="全局倾斜" for-id="settings-global-tilt" :error="fieldErrors.global_tilt">
+              <Input
+                id="settings-global-tilt"
+                v-model.number="form.global_tilt"
+                type="number"
+                step="0.1"
+                aria-label="全局倾斜"
+                :aria-invalid="!!fieldErrors.global_tilt"
+                :class="{ 'border-destructive': fieldErrors.global_tilt }"
+                @blur="validateField('global_tilt', form.global_tilt)"
+              />
+            </InkFormField>
+            <InkFormField label="阴影模糊" for-id="settings-shadow-blur" :error="fieldErrors.shadow_blur">
+              <Input
+                id="settings-shadow-blur"
+                v-model.number="form.shadow_blur"
+                type="number"
+                min="0"
+                step="0.1"
+                aria-label="阴影模糊"
+                :aria-invalid="!!fieldErrors.shadow_blur"
+                :class="{ 'border-destructive': fieldErrors.shadow_blur }"
+                @blur="validateField('shadow_blur', form.shadow_blur)"
+              />
+            </InkFormField>
+          </div>
+        </section>
 
-    <form v-else class="space-y-6" @submit.prevent="save">
-      <Card class="p-6">
-        <h2 class="mb-5 text-sm font-bold tracking-wider text-muted-foreground uppercase">基础参数</h2>
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div class="space-y-1.5">
-            <Label>字体</Label>
-            <Select v-model="form.font_family">
-              <SelectTrigger class="w-full"><SelectValue placeholder="选择字体" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="sans-serif">sans-serif（系统默认）</SelectItem>
-                <SelectItem v-for="f in fonts" :key="f.id" :value="f.file">{{ f.display_name }}</SelectItem>
-              </SelectContent>
-            </Select>
+        <section class="ink-card ink-form-card">
+          <h2>纸张与墨渍</h2>
+          <p class="ink-hint">控制纸张纹理、纤维、墨点与勾选框的手写质感</p>
+          <div class="ink-field-grid">
+            <div class="ink-field justify-end pb-1">
+              <Label class="flex cursor-pointer items-center gap-2 text-[13px] font-semibold text-[var(--ink-ink-2)]">
+                <Checkbox v-model:checked="form.paper_enabled" />
+                纸张纹理
+              </Label>
+            </div>
+            <InkFormField label="纸张不透明度（0–1）" for-id="settings-paper-opacity" :error="fieldErrors.paper_opacity">
+              <Input
+                id="settings-paper-opacity"
+                v-model.number="form.paper_opacity"
+                type="number"
+                min="0"
+                max="1"
+                step="0.01"
+                aria-label="纸张不透明度"
+                :aria-invalid="!!fieldErrors.paper_opacity"
+                :class="{ 'border-destructive': fieldErrors.paper_opacity }"
+                @blur="validateField('paper_opacity', form.paper_opacity)"
+              />
+            </InkFormField>
+            <InkFormField label="纤维数量" for-id="settings-fiber-count" :error="fieldErrors.fiber_count">
+              <Input
+                id="settings-fiber-count"
+                v-model.number="form.fiber_count"
+                type="number"
+                min="0"
+                step="1"
+                aria-label="纤维数量"
+                :aria-invalid="!!fieldErrors.fiber_count"
+                :class="{ 'border-destructive': fieldErrors.fiber_count }"
+                @blur="validateField('fiber_count', form.fiber_count)"
+              />
+            </InkFormField>
+            <InkFormField label="纸点数" for-id="settings-dot-count" :error="fieldErrors.dot_count">
+              <Input
+                id="settings-dot-count"
+                v-model.number="form.dot_count"
+                type="number"
+                min="0"
+                step="1"
+                aria-label="纸点数"
+                :aria-invalid="!!fieldErrors.dot_count"
+                :class="{ 'border-destructive': fieldErrors.dot_count }"
+                @blur="validateField('dot_count', form.dot_count)"
+              />
+            </InkFormField>
+            <div class="ink-field justify-end pb-1">
+              <Label class="flex cursor-pointer items-center gap-2 text-[13px] font-semibold text-[var(--ink-ink-2)]">
+                <Checkbox v-model:checked="form.ink_spots_enabled" />
+                墨渍效果
+              </Label>
+            </div>
+            <InkFormField label="墨渍出现概率（0–1）" for-id="settings-ink-chance" :error="fieldErrors.ink_spots_chance">
+              <Input
+                id="settings-ink-chance"
+                v-model.number="form.ink_spots_chance"
+                type="number"
+                min="0"
+                max="1"
+                step="0.01"
+                aria-label="墨渍出现概率"
+                :aria-invalid="!!fieldErrors.ink_spots_chance"
+                :class="{ 'border-destructive': fieldErrors.ink_spots_chance }"
+                @blur="validateField('ink_spots_chance', form.ink_spots_chance)"
+              />
+            </InkFormField>
+            <InkFormField label="墨渍最多数量" for-id="settings-ink-max" :error="fieldErrors.ink_spots_max">
+              <Input
+                id="settings-ink-max"
+                v-model.number="form.ink_spots_max"
+                type="number"
+                min="0"
+                step="1"
+                aria-label="墨渍最多数量"
+                :aria-invalid="!!fieldErrors.ink_spots_max"
+                :class="{ 'border-destructive': fieldErrors.ink_spots_max }"
+                @blur="validateField('ink_spots_max', form.ink_spots_max)"
+              />
+            </InkFormField>
+            <div class="ink-field justify-end pb-1">
+              <Label class="flex cursor-pointer items-center gap-2 text-[13px] font-semibold text-[var(--ink-ink-2)]">
+                <Checkbox v-model:checked="form.checkbox_enabled" />
+                勾选框效果
+              </Label>
+            </div>
           </div>
-          <div class="space-y-1.5">
-            <Label>墨迹透明度下限（0–1）</Label>
-            <Input v-model.number="form.ink_opacity_min" type="number" min="0" max="1" step="0.01"
-                   aria-label="墨迹透明度下限"
-                   :class="{ 'border-destructive': fieldErrors.ink_opacity_min }"
-                   @blur="validateField('ink_opacity_min', form.ink_opacity_min)" />
-            <p v-if="fieldErrors.ink_opacity_min" class="text-xs text-destructive">{{ fieldErrors.ink_opacity_min }}</p>
+        </section>
+
+        <section class="ink-card ink-form-card">
+          <h2>字体导入</h2>
+          <p class="ink-hint">限制单次批量导入的文件数量</p>
+          <div class="ink-field-grid">
+            <InkFormField
+              label="批量导入数量上限"
+              for-id="settings-batch-limit"
+              hint="单次批量导入的字体文件数量上限，0 表示无限制（默认 10）。"
+              :error="fieldErrors.batchLimit"
+            >
+              <Input
+                id="settings-batch-limit"
+                v-model.number="batchLimit"
+                type="number"
+                min="0"
+                step="1"
+                aria-label="批量导入数量上限"
+                :aria-invalid="!!fieldErrors.batchLimit"
+                :class="{ 'border-destructive': fieldErrors.batchLimit }"
+                @blur="validateField('batchLimit', batchLimit)"
+              />
+            </InkFormField>
           </div>
-          <div class="space-y-1.5">
-            <Label>墨迹透明度上限（0–1）</Label>
-            <Input v-model.number="form.ink_opacity_max" type="number" min="0" max="1" step="0.01"
-                   aria-label="墨迹透明度上限"
-                   :class="{ 'border-destructive': fieldErrors.ink_opacity_max }"
-                   @blur="validateField('ink_opacity_max', form.ink_opacity_max)" />
-            <p v-if="fieldErrors.ink_opacity_max" class="text-xs text-destructive">{{ fieldErrors.ink_opacity_max }}</p>
-          </div>
-          <div class="space-y-1.5">
-            <Label>字间距</Label>
-            <Input v-model.number="form.char_spacing" type="number" min="0" step="0.1"
-                   aria-label="字间距"
-                   :class="{ 'border-destructive': fieldErrors.char_spacing }"
-                   @blur="validateField('char_spacing', form.char_spacing)" />
-            <p v-if="fieldErrors.char_spacing" class="text-xs text-destructive">{{ fieldErrors.char_spacing }}</p>
-          </div>
-          <div class="space-y-1.5">
-            <Label>字符抖动</Label>
-            <Input v-model.number="form.char_jitter" type="number" min="0" step="0.1"
-                   aria-label="字符抖动"
-                   :class="{ 'border-destructive': fieldErrors.char_jitter }"
-                   @blur="validateField('char_jitter', form.char_jitter)" />
-            <p v-if="fieldErrors.char_jitter" class="text-xs text-destructive">{{ fieldErrors.char_jitter }}</p>
-          </div>
-          <div class="space-y-1.5">
-            <Label>字符旋转</Label>
-            <Input v-model.number="form.char_rotation" type="number" min="0" step="0.1"
-                   aria-label="字符旋转"
-                   :class="{ 'border-destructive': fieldErrors.char_rotation }"
-                   @blur="validateField('char_rotation', form.char_rotation)" />
-            <p v-if="fieldErrors.char_rotation" class="text-xs text-destructive">{{ fieldErrors.char_rotation }}</p>
-          </div>
-          <div class="space-y-1.5">
-            <Label>基线漂移</Label>
-            <Input v-model.number="form.baseline_drift" type="number" min="0" step="0.1"
-                   aria-label="基线漂移"
-                   :class="{ 'border-destructive': fieldErrors.baseline_drift }"
-                   @blur="validateField('baseline_drift', form.baseline_drift)" />
-            <p v-if="fieldErrors.baseline_drift" class="text-xs text-destructive">{{ fieldErrors.baseline_drift }}</p>
-          </div>
-          <div class="space-y-1.5">
-            <Label>全局倾斜</Label>
-            <Input v-model.number="form.global_tilt" type="number" step="0.1"
-                   aria-label="全局倾斜"
-                   :class="{ 'border-destructive': fieldErrors.global_tilt }"
-                   @blur="validateField('global_tilt', form.global_tilt)" />
-            <p v-if="fieldErrors.global_tilt" class="text-xs text-destructive">{{ fieldErrors.global_tilt }}</p>
-          </div>
-          <div class="space-y-1.5">
-            <Label>阴影模糊</Label>
-            <Input v-model.number="form.shadow_blur" type="number" min="0" step="0.1"
-                   aria-label="阴影模糊"
-                   :class="{ 'border-destructive': fieldErrors.shadow_blur }"
-                   @blur="validateField('shadow_blur', form.shadow_blur)" />
-            <p v-if="fieldErrors.shadow_blur" class="text-xs text-destructive">{{ fieldErrors.shadow_blur }}</p>
-          </div>
+        </section>
+
+        <div class="ink-form-foot">
+          <InkTooltip text="保存并应用手写效果参数">
+            <Button type="submit" :disabled="saving">
+              <InkSpinner v-if="saving" size="sm" light />
+              <Icon v-else name="save" :size="16" />
+              {{ saving ? '保存中...' : '保存设置' }}
+            </Button>
+          </InkTooltip>
         </div>
-      </Card>
-
-      <Card class="p-6">
-        <h2 class="mb-5 text-sm font-bold tracking-wider text-muted-foreground uppercase">纸张与墨渍</h2>
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div class="flex items-end pb-1">
-            <Label class="gap-2"><Checkbox v-model:checked="form.paper_enabled" /> 纸张纹理</Label>
-          </div>
-          <div class="space-y-1.5">
-            <Label>纸张不透明度（0–1）</Label>
-            <Input v-model.number="form.paper_opacity" type="number" min="0" max="1" step="0.01"
-                   aria-label="纸张不透明度"
-                   :class="{ 'border-destructive': fieldErrors.paper_opacity }"
-                   @blur="validateField('paper_opacity', form.paper_opacity)" />
-            <p v-if="fieldErrors.paper_opacity" class="text-xs text-destructive">{{ fieldErrors.paper_opacity }}</p>
-          </div>
-          <div class="space-y-1.5">
-            <Label>纤维数量</Label>
-            <Input v-model.number="form.fiber_count" type="number" min="0" step="1"
-                   aria-label="纤维数量"
-                   :class="{ 'border-destructive': fieldErrors.fiber_count }"
-                   @blur="validateField('fiber_count', form.fiber_count)" />
-            <p v-if="fieldErrors.fiber_count" class="text-xs text-destructive">{{ fieldErrors.fiber_count }}</p>
-          </div>
-          <div class="space-y-1.5">
-            <Label>纸点数</Label>
-            <Input v-model.number="form.dot_count" type="number" min="0" step="1"
-                   aria-label="纸点数"
-                   :class="{ 'border-destructive': fieldErrors.dot_count }"
-                   @blur="validateField('dot_count', form.dot_count)" />
-            <p v-if="fieldErrors.dot_count" class="text-xs text-destructive">{{ fieldErrors.dot_count }}</p>
-          </div>
-          <div class="flex items-end pb-1">
-            <Label class="gap-2"><Checkbox v-model:checked="form.ink_spots_enabled" /> 墨渍效果</Label>
-          </div>
-          <div class="space-y-1.5">
-            <Label>墨渍出现概率（0–1）</Label>
-            <Input v-model.number="form.ink_spots_chance" type="number" min="0" max="1" step="0.01"
-                   aria-label="墨渍出现概率"
-                   :class="{ 'border-destructive': fieldErrors.ink_spots_chance }"
-                   @blur="validateField('ink_spots_chance', form.ink_spots_chance)" />
-            <p v-if="fieldErrors.ink_spots_chance" class="text-xs text-destructive">{{ fieldErrors.ink_spots_chance }}</p>
-          </div>
-          <div class="space-y-1.5">
-            <Label>墨渍最多数量</Label>
-            <Input v-model.number="form.ink_spots_max" type="number" min="0" step="1"
-                   aria-label="墨渍最多数量"
-                   :class="{ 'border-destructive': fieldErrors.ink_spots_max }"
-                   @blur="validateField('ink_spots_max', form.ink_spots_max)" />
-            <p v-if="fieldErrors.ink_spots_max" class="text-xs text-destructive">{{ fieldErrors.ink_spots_max }}</p>
-          </div>
-          <div class="flex items-end pb-1">
-            <Label class="gap-2"><Checkbox v-model:checked="form.checkbox_enabled" /> 勾选框效果</Label>
-          </div>
-        </div>
-      </Card>
-
-      <Card class="p-6">
-        <h2 class="mb-5 text-sm font-bold tracking-wider text-muted-foreground uppercase">字体导入</h2>
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div class="space-y-1.5">
-            <Label>批量导入数量上限</Label>
-            <Input v-model.number="batchLimit" type="number" min="0" step="1"
-                   aria-label="批量导入数量上限"
-                   :class="{ 'border-destructive': fieldErrors.batchLimit }"
-                   @blur="validateField('batchLimit', batchLimit)" />
-            <p v-if="fieldErrors.batchLimit" class="text-xs text-destructive">{{ fieldErrors.batchLimit }}</p>
-            <p class="text-xs text-muted-foreground">单次批量导入的字体文件数量上限，0 表示无限制（默认 10）。</p>
-          </div>
-        </div>
-      </Card>
-
-      <div class="flex justify-end">
-        <Button type="submit" :disabled="saving">{{ saving ? '保存中...' : '保存设置' }}</Button>
       </div>
+
+      <aside class="ink-card ink-preview-panel">
+        <div class="ink-panel-head">
+          <h2>效果预览</h2>
+          <InkBadge tone="green" dot>实时</InkBadge>
+        </div>
+        <div class="ink-preview-paper" aria-hidden="true">
+          <div class="muted-line !mb-3 !h-1.5 !w-[52%] !bg-[#ccc8ba]"></div>
+          <div class="muted-line"></div>
+          <div class="muted-line !w-[86%]"></div>
+          <div class="line"></div>
+          <div class="script">张三</div>
+          <div class="muted-line !mt-3.5 !w-[40%]"></div>
+        </div>
+        <p class="ink-preview-note">预览文字与最终签署图片效果一致。调整参数后点击「保存设置」即可对新签署生效。</p>
+      </aside>
     </form>
-  </div>
+  </InkPage>
 </template>
 
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 import { api } from '@/api'
 import type { FontItem } from '@/types'
-import PageHeader from '@/components/PageHeader.vue'
+import Icon from '@/components/Icon.vue'
+import InkPage from '@/components/ink/InkPage.vue'
+import InkBadge from '@/components/ink/InkBadge.vue'
+import InkFormField from '@/components/ink/InkFormField.vue'
+import InkTooltip from '@/components/ink/InkTooltip.vue'
+import InkSpinner from '@/components/ink/InkSpinner.vue'
 import { showToast } from '@/composables/useToast'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -291,7 +408,7 @@ async function load() {
   try {
     const [settings, fontList, limit] = await Promise.all([
       api.getHandwritingSettings(),
-      api.listFonts(),
+      api.listAllFonts(),
       api.getFontBatchLimit(),
     ])
     fillForm(settings)

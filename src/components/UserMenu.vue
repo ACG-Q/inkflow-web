@@ -3,46 +3,65 @@
     <DropdownMenuTrigger as-child>
       <button
         type="button"
-        class="inline-flex items-center gap-1.5 text-muted-foreground outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-        :aria-label="`当前用户 ${username}`"
+        class="group inline-flex h-10 items-center gap-2 rounded-full border border-border bg-card/90 py-1 pr-1.5 pl-1 text-left shadow-xs transition-all duration-200 hover:border-primary/40 hover:bg-secondary/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background data-[state=open]:border-primary/50 data-[state=open]:bg-secondary/70"
+        :aria-label="`当前账号 ${displayName}（管理员）`"
       >
-        <Avatar class="ring-2 ring-border">
-          <AvatarFallback class="bg-primary font-bold text-white">{{ initial }}</AvatarFallback>
+        <Avatar class="size-8 rounded-[10px] after:rounded-[10px]">
+          <AvatarFallback class="rounded-[10px] bg-gradient-to-br from-primary to-[#3f7a40] text-[13px] font-bold text-white">
+            {{ initial }}
+          </AvatarFallback>
         </Avatar>
-        <Icon v-if="!compact" name="chevron-down" :size="14" />
+        <span v-if="!compact" class="hidden min-w-0 flex-col justify-center leading-tight sm:flex">
+          <span v-if="loading && !username" class="h-3.5 w-14 animate-pulse rounded bg-muted" aria-hidden="true"></span>
+          <span v-else class="max-w-[9rem] truncate text-sm font-semibold text-foreground">{{ displayName }}</span>
+          <span class="mt-px text-[11px] font-medium tracking-[0.08em] text-muted-foreground">管理员</span>
+        </span>
+        <span v-if="compact" class="sr-only">{{ displayName }}</span>
+        <Icon
+          name="chevron-down"
+          :size="14"
+          class="mr-0.5 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180"
+        />
       </button>
     </DropdownMenuTrigger>
 
-    <DropdownMenuContent align="end" :side-offset="8" class="min-w-56 p-1.5 shadow-lg">
-      <DropdownMenuLabel>
-        <div class="flex items-center gap-2.5 px-1 py-1">
-          <Avatar>
-            <AvatarFallback class="bg-primary font-bold text-white">{{ initial }}</AvatarFallback>
+    <DropdownMenuContent align="end" :side-offset="8" class="w-64 min-w-64 overflow-hidden rounded-xl p-0 shadow-xl">
+      <DropdownMenuLabel class="p-0 font-normal">
+        <div class="flex items-center gap-3 bg-gradient-to-br from-secondary via-card to-card px-4 py-3.5">
+          <Avatar class="size-10 rounded-xl ring-2 ring-primary/10 after:rounded-xl">
+            <AvatarFallback class="rounded-xl bg-gradient-to-br from-primary to-[#3f7a40] text-sm font-bold text-white">
+              {{ initial }}
+            </AvatarFallback>
           </Avatar>
-          <div class="min-w-0">
-            <p class="truncate text-sm font-semibold">{{ username }}</p>
-            <p class="text-xs text-muted-foreground">管理员</p>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <p class="truncate text-sm font-semibold text-foreground">{{ displayName }}</p>
+              <span class="inline-flex shrink-0 items-center rounded-full bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary">管理员</span>
+            </div>
+            <p class="mt-0.5 truncate text-xs text-muted-foreground">当前登录账号</p>
           </div>
         </div>
       </DropdownMenuLabel>
-      <DropdownMenuSeparator />
-      <DropdownMenuItem as-child>
-        <router-link to="/admin" class="flex items-center gap-2">
-          <Icon name="sliders" :size="15" /> 管理后台
-        </router-link>
-      </DropdownMenuItem>
-      <DropdownMenuItem variant="destructive" @select="logout">
-        <Icon name="log-out" :size="15" /> 登出
-      </DropdownMenuItem>
+      <div class="h-px bg-border"></div>
+      <div class="p-1.5">
+        <DropdownMenuItem as-child class="rounded-lg px-2.5 py-2">
+          <router-link to="/admin" class="flex w-full items-center gap-2">
+            <Icon name="sliders" :size="15" class="text-muted-foreground" /> 管理后台
+          </router-link>
+        </DropdownMenuItem>
+        <DropdownMenuItem variant="destructive" class="mt-1 rounded-lg px-2.5 py-2" @select="logout">
+          <Icon name="log-out" :size="15" /> 退出登录
+        </DropdownMenuItem>
+      </div>
     </DropdownMenuContent>
   </DropdownMenu>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { api, hasValidToken } from '@/api'
-import { authState, logoutAuth, refreshAuth } from '@/composables/useAuth'
+import { api, getAuthToken, hasValidToken } from '@/api'
+import { authState, logoutAuth } from '@/composables/useAuth'
 import Icon from '@/components/Icon.vue'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
@@ -50,31 +69,59 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 
-const props = defineProps<{ compact?: boolean }>()
+defineProps<{ compact?: boolean }>()
 
 const router = useRouter()
-const username = ref('管理员')
+const username = ref('')
+const loading = ref(false)
+const loadedToken = ref<string | null>(null)
 
 const visible = computed(() => authState.loggedIn)
-const initial = computed(() => (username.value.trim() ? username.value.trim()[0].toUpperCase() : '管'))
+const displayName = computed(() => username.value || '管理员')
+const initial = computed(() => {
+  const name = displayName.value.trim()
+  return name ? Array.from(name)[0].toUpperCase() : '管'
+})
+
+async function loadUser() {
+  if (!authState.loggedIn || !hasValidToken()) {
+    username.value = ''
+    loading.value = false
+    return
+  }
+  const token = getAuthToken()
+  if (token && token === loadedToken.value && username.value) return
+  loading.value = true
+  try {
+    const data = await api.me()
+    username.value = data.username || ''
+    loadedToken.value = token
+  } catch {
+    username.value = ''
+  } finally {
+    loading.value = false
+  }
+}
+
+watch(
+  () => authState.loggedIn,
+  (loggedIn) => {
+    if (loggedIn) {
+      loadUser()
+    } else {
+      username.value = ''
+      loadedToken.value = null
+      loading.value = false
+    }
+  },
+  { immediate: true },
+)
 
 async function logout() {
   logoutAuth()
   await router.push('/')
 }
-
-onMounted(async () => {
-  refreshAuth()
-  if (!hasValidToken()) return
-  try {
-    const data = await api.me()
-    if (data.username) username.value = data.username
-  } catch {
-    username.value = '管理员'
-  }
-})
 </script>

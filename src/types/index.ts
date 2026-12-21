@@ -96,6 +96,13 @@ export interface PageData<T> {
   page_size: number
 }
 
+export interface PageResult<T> {
+  items: T[]
+  total: number
+  page: number
+  pageSize: number
+}
+
 export interface GoControl {
   id: string
   label: string
@@ -137,6 +144,7 @@ export interface GoRule {
 export interface GoTemplateListItem {
   id: number
   name: string
+  bg_image?: string
   created_at: string
 }
 

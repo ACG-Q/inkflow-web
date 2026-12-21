@@ -1,12 +1,13 @@
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&display=swap');
 
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "./ink.css";
 
 @custom-variant dark (&:is(.dark *));
 
-/* ==================== shadcn 主题令牌（映射墨流 Inkflow 绿色） ==================== */
+/* ==================== 墨流 Inkflow 设计令牌 ==================== */
 :root {
   --z-base: 0;
   --z-dropdown: 10;
@@ -15,39 +16,62 @@
   --z-overlay: 40;
   --z-modal: 50;
   --z-toast: 60;
-  --background: #f8fafc;
-  --foreground: #1e293b;
-  --card: #ffffff;
-  --card-foreground: #1e293b;
-  --popover: #ffffff;
-  --popover-foreground: #1e293b;
-  --primary: #2c5f2d;
+  --ink-paper: #f6f5f0;
+  --ink-paper-2: #efeee7;
+  --ink-surface: #ffffff;
+  --ink-ink: #18251d;
+  --ink-ink-2: #3f4d44;
+  --ink-ink-3: #5b685f;
+  --ink-green-950: #143116;
+  --ink-green-900: #1b3f1d;
+  --ink-green-800: #234f25;
+  --ink-green-700: #2c5f2d;
+  --ink-green-600: #3c7a3d;
+  --ink-green-100: #e6f0e4;
+  --ink-green-50: #f1f7ef;
+  --ink-seal: #b3402b;
+  --ink-seal-soft: #f8eae5;
+  --ink-danger: #c0392b;
+  --ink-line: #e2e0d6;
+  --ink-line-2: #d2cfc2;
+  --ink-shadow-1: 0 1px 2px rgba(24, 37, 29, 0.04), 0 10px 28px -22px rgba(24, 37, 29, 0.35);
+  --ink-shadow-2: 0 28px 70px -36px rgba(20, 49, 22, 0.5);
+  --font-sans-ink: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --font-serif-ink: "Noto Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+  --font-mono-ink: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+  --background: var(--ink-paper);
+  --foreground: var(--ink-ink);
+  --card: var(--ink-surface);
+  --card-foreground: var(--ink-ink);
+  --popover: var(--ink-surface);
+  --popover-foreground: var(--ink-ink);
+  --primary: var(--ink-green-700);
   --primary-foreground: #ffffff;
-  --secondary: #e8f3e8;
-  --secondary-foreground: #2c5f2d;
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
-  --accent: #e8f3e8;
-  --accent-foreground: #2c5f2d;
-  --destructive: #d32f2f;
+  --secondary: var(--ink-green-100);
+  --secondary-foreground: var(--ink-green-800);
+  --muted: var(--ink-paper-2);
+  --muted-foreground: var(--ink-ink-3);
+  --accent: var(--ink-green-50);
+  --accent-foreground: var(--ink-green-700);
+  --destructive: var(--ink-danger);
   --destructive-foreground: #ffffff;
-  --border: #e2e8f0;
-  --input: #e2e8f0;
-  --ring: #2c5f2d;
-  --chart-1: #2c5f2d;
-  --chart-2: #4c9a4d;
+  --border: var(--ink-line);
+  --input: var(--ink-line-2);
+  --ring: var(--ink-green-700);
+  --chart-1: var(--ink-green-700);
+  --chart-2: var(--ink-green-600);
   --chart-3: #16a34a;
   --chart-4: #d97706;
-  --chart-5: #d32f2f;
-  --radius: 0.625rem;
-  --sidebar: #ffffff;
-  --sidebar-foreground: #1e293b;
-  --sidebar-primary: #2c5f2d;
+  --chart-5: var(--ink-danger);
+  --radius: 0.75rem;
+  --sidebar: var(--ink-green-900);
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: var(--ink-green-700);
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e8f3e8;
-  --sidebar-accent-foreground: #2c5f2d;
-  --sidebar-border: #e2e8f0;
-  --sidebar-ring: #2c5f2d;
+  --sidebar-accent: var(--ink-green-800);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgba(255, 255, 255, 0.12);
+  --sidebar-ring: #f0d9a8;
 }
 
 .dark {

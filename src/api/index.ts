@@ -12,6 +12,7 @@ import type {
   GoTemplate,
   GoTemplateListItem,
   PageData,
+  PageResult,
   Rule,
   SigningRecord,
   Template,
@@ -247,6 +248,26 @@ function fromGoFont(f: GoFont): FontItem {
 
 const jsonBody = (data: unknown) => JSON.stringify(data)
 
+function mapPage<Go, T>(data: PageData<Go>, map: (item: Go) => T): PageResult<T> {
+  return {
+    items: data.items.map(map),
+    total: data.total,
+    page: data.page,
+    pageSize: data.page_size,
+  }
+}
+
+const fromGoTemplateListItem = (it: GoTemplateListItem): Template => ({
+  id: it.id,
+  name: it.name,
+  created_at: it.created_at,
+  bg_image_url: it.bg_image ? bgToUrl(it.bg_image) : '',
+  width: 0,
+  height: 0,
+  controls: [],
+  rules: [],
+})
+
 export const api = {
   login: (username: string, password: string) =>
     request<{ token: string }>('/auth/login', {
@@ -259,19 +280,16 @@ export const api = {
   },
   me: () => request<{ username: string }>('/auth/me'),
 
-  listTemplates: (page = 1, pageSize = 100) =>
-    request<PageData<GoTemplateListItem>>(`/templates?page=${page}&page_size=${pageSize}`).then(
-      d => d.items.map((it: GoTemplateListItem): Template => ({
-        id: it.id,
-        name: it.name,
-        created_at: it.created_at,
-        bg_image_url: '',
-        width: 0,
-        height: 0,
-        controls: [],
-        rules: [],
-      })),
-    ),
+  listTemplates: (page = 1, pageSize = 20, keyword = ''): Promise<PageResult<Template>> => {
+    const query = new URLSearchParams({
+      page: String(page),
+      page_size: String(pageSize),
+    })
+    if (keyword.trim()) query.set('keyword', keyword.trim())
+    return request<PageData<GoTemplateListItem>>(`/templates?${query.toString()}`).then(
+      d => mapPage(d, fromGoTemplateListItem),
+    )
+  },
   createTemplate: (name: string) =>
     request<{ id: number }>('/templates', { method: 'POST', body: jsonBody({ name }) }),
   getTemplate: (id: number | string) =>
@@ -327,23 +345,53 @@ export const api = {
     fd.append('file', file)
     return request<{ id: number; name: string }>('/templates/import', { method: 'POST', body: fd })
   },
-  signTemplate: (id: number | string, data: { fields: Record<string, any>; text_layer_data_url?: string }) =>
+  signTemplate: (
+    id: number | string,
+    data: { fields: Record<string, any>; text_layer_data_url?: string; record_id?: number },
+  ) =>
     request<{ image_url?: string; record_id?: number }>(`/templates/${encodeURIComponent(id)}/sign`, {
       method: 'POST',
       body: jsonBody({
         fields_data: data.fields,
         text_layer_data: data.text_layer_data_url ?? '',
+        record_id: data.record_id,
       }),
     }),
-  listRecords: (page = 1, pageSize = 100, sort = 'time_desc') =>
-    request<PageData<GoRecord>>(`/records?page=${page}&page_size=${pageSize}&sort=${sort}`).then(
-      d => d.items.map(fromGoRecord),
-    ),
+  listRecords: (page = 1, pageSize = 20, sort = 'time_desc'): Promise<PageResult<SigningRecord>> => {
+    const query = new URLSearchParams({
+      page: String(page),
+      page_size: String(pageSize),
+      sort,
+    })
+    return request<PageData<GoRecord>>(`/records?${query.toString()}`).then(
+      d => mapPage(d, fromGoRecord),
+    )
+  },
   getRecord: (id: number | string) =>
     request<GoRecord>(`/records/${encodeURIComponent(id)}`).then(fromGoRecord),
   deleteRecord: (id: number | string) =>
     request<null>(`/records/${encodeURIComponent(id)}`, { method: 'DELETE' }),
-  listFonts: () => request<GoFont[]>('/fonts').then(list => list.map(fromGoFont)),
+  listFonts: (page = 1, pageSize = 20): Promise<PageResult<FontItem>> => {
+    const query = new URLSearchParams({
+      page: String(page),
+      page_size: String(pageSize),
+    })
+    return request<PageData<GoFont>>(`/fonts?${query.toString()}`).then(
+      d => mapPage(d, fromGoFont),
+    )
+  },
+  listAllFonts: async (): Promise<FontItem[]> => {
+    const pageSize = 100
+    const first = await api.listFonts(1, pageSize)
+    const items = [...first.items]
+    const pages = Math.ceil(first.total / pageSize)
+    for (let page = 2; page <= pages; page++) {
+      const next = await api.listFonts(page, pageSize)
+      if (!next.items.length) break
+      items.push(...next.items)
+    }
+    return items
+  },
   uploadFont: (file: File, displayName: string) => {
     const fd = new FormData()
     fd.append('file', file)

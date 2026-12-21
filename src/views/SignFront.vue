@@ -1,53 +1,78 @@
 <template>
-  <div class="sign-root flex h-dvh flex-col overflow-hidden bg-[#eef2f6]">
-    <div class="z-[var(--z-dropdown)] flex shrink-0 items-center justify-between border-b border-border bg-card px-6 py-3 shadow-[0_1px_4px_rgba(30,41,59,0.04)]">
-      <div class="flex min-w-0 items-center gap-3">
-        <Button variant="ghost" size="icon" title="返回上一页" aria-label="返回上一页" @click="router.back()"><Icon name="arrow-left" /></Button>
-        <div class="flex min-w-0 items-baseline gap-2.5">
-          <h2 class="text-base font-bold whitespace-nowrap text-foreground">{{ templateName }}</h2>
-          <Badge variant="secondary" class="whitespace-nowrap">签署模式</Badge>
-        </div>
+  <div class="ink-work-root">
+    <header class="ink-work-bar">
+      <div class="ink-work-bar-left">
+        <InkBackButton fallback="/" />
+        <span class="ink-work-title">{{ templateName }}</span>
+        <InkBadge tone="green">签署模式</InkBadge>
       </div>
-      <div class="flex items-center gap-2">
-        <Button variant="outline" size="sm" class="gap-1.5 sm:hidden" @click="showMobilePreview = true">
-          <Icon name="eye" :size="14" /> 预览
-        </Button>
-        <div class="hidden items-center gap-1 rounded-lg border border-border bg-background px-2 py-1 sm:flex">
-          <Button variant="ghost" size="icon" class="h-11 w-11 text-muted-foreground hover:text-foreground" title="缩小" aria-label="缩小" @click="zoomOut"><Icon name="minus" :size="12" /></Button>
-          <span class="min-w-[40px] text-center text-[11px] font-medium text-muted-foreground">{{ Math.round(zoomLevel * 100) }}%</span>
-          <Button variant="ghost" size="icon" class="h-11 w-11 text-muted-foreground hover:text-foreground" title="放大" aria-label="放大" @click="zoomIn"><Icon name="plus" :size="12" /></Button>
-          <div class="mx-0.5 h-3.5 w-px bg-border"></div>
-          <Button variant="ghost" size="icon" class="h-11 w-11 text-muted-foreground hover:text-foreground" title="适应宽度" aria-label="适应宽度" @click="fitToWidth">
-            <Icon name="maximize" :size="10" />
-            <span>适应</span>
-          </Button>
+      <div class="ink-work-bar-right">
+        <div class="ink-zoom-group">
+          <InkTooltip text="缩小">
+            <Button variant="ghost" size="icon-sm" aria-label="缩小" @click="zoomOut">
+              <Icon name="minus" :size="13" />
+            </Button>
+          </InkTooltip>
+          <span class="ink-zoom-val">{{ Math.round(zoomLevel * 100) }}%</span>
+          <InkTooltip text="放大">
+            <Button variant="ghost" size="icon-sm" aria-label="放大" @click="zoomIn">
+              <Icon name="plus" :size="13" />
+            </Button>
+          </InkTooltip>
+          <span class="mx-1 h-4 w-px bg-border" aria-hidden="true"></span>
+          <InkTooltip text="适应宽度">
+            <Button variant="ghost" size="icon-sm" aria-label="适应宽度" @click="fitToWidth">
+              <Icon name="maximize" :size="13" />
+            </Button>
+          </InkTooltip>
         </div>
-        <div class="flex items-center" :disabled="generating || !templateReady">
+        <Button
+          variant="outline"
+          size="sm"
+          class="gap-1.5"
+          :disabled="generating || !templateReady"
+          @click="saveFields"
+        >
+          <InkTooltip text="保存当前填写的表单内容">
+            <span class="inline-flex items-center gap-1.5">
+              <InkSpinner v-if="generating" size="sm" />
+              <Icon v-else name="save" :size="14" />
+              <span class="hide-sm">保存</span>
+            </span>
+          </InkTooltip>
+        </Button>
+        <div class="inline-flex">
           <Button
             size="sm"
-            class="rounded-r-none border-r-0 gap-1.5"
+            class="rounded-r-none border-r-0"
             :disabled="generating || !templateReady"
-            @click="saveFields">
-            <Icon v-if="!generating" name="save" :size="14" />
-            <div v-else class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-primary-foreground/30 border-t-primary-foreground"></div>
-            <span>{{ generating ? '处理中...' : '保存' }}</span>
+            @click="generateAndDownload"
+          >
+            <InkTooltip text="保存并生成签署图片下载">
+              <span class="inline-flex items-center gap-1.5">
+                <Icon name="download" :size="14" />
+                <span class="hide-sm">保存并下载</span>
+              </span>
+            </InkTooltip>
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
               <Button
                 size="sm"
-                class="rounded-l-none px-2"
-                :disabled="generating || !templateReady">
-                <Icon name="chevron-down" :size="12" />
+                class="rounded-l-none border-l border-white/25 px-2.5"
+                :disabled="generating || !templateReady"
+                aria-label="更多保存选项"
+              >
+                <Icon name="chevron-down" :size="13" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" class="w-44">
-              <DropdownMenuItem @click="saveFields" :disabled="generating">
+              <DropdownMenuItem :disabled="generating" @click="saveFields">
                 <Icon name="save" :size="14" />
                 <span>保存</span>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem @click="generateAndDownload" :disabled="generating">
+              <DropdownMenuItem :disabled="generating" @click="generateAndDownload">
                 <Icon name="download" :size="14" />
                 <span>保存并下载</span>
               </DropdownMenuItem>
@@ -55,35 +80,34 @@
           </DropdownMenu>
         </div>
       </div>
-    </div>
+    </header>
 
-    <div class="flex flex-1 flex-col overflow-hidden lg:flex-row">
-      <aside class="flex w-full flex-col overflow-y-auto border-b border-border bg-card p-5 sm:p-6 lg:max-h-none lg:w-[400px] lg:border-b-0 lg:border-r lg:p-6">
-        <div class="mb-4 flex items-center gap-2 rounded-[10px] border border-primary/20 bg-primary/5 px-3 py-2 text-xs text-primary">
-          <Icon name="info" :size="14" />
+    <div class="ink-work-body">
+      <aside class="ink-sign-panel">
+        <div class="ink-info-strip">
+          <Icon name="info" :size="14" class="shrink-0" />
           <span>填写表单后可保存或生成签署文件</span>
         </div>
 
-        <div class="mb-3">
-          <Button variant="outline" size="sm" class="w-full gap-1.5" @click="pasteFields">
-            <Icon name="file-text" :size="14" /> 粘贴表单数据
+        <InkTooltip text="从剪贴板粘贴表单数据">
+          <Button variant="outline" size="sm" class="mb-[18px] w-full" @click="pasteFields">
+            <Icon name="file-text" :size="14" />
+            粘贴表单数据
           </Button>
-        </div>
+        </InkTooltip>
 
-        <div class="flex flex-col gap-3">
+        <p class="ink-form-section-label">表单信息</p>
+        <div class="ink-sign-fields">
           <template v-for="ctrl in controls" :key="ctrl.id">
             <div
               :id="`group_${ctrl.id}`"
               :style="{ display: getGroupDisplay(ctrl.id) }"
-              class="rounded-[10px] border border-border bg-background p-4 transition-colors"
-              :class="[
-                isDisabled(ctrl.id) ? 'pointer-events-none opacity-50' : '',
-                errors[ctrl.id] ? 'border-destructive/40' : '',
-              ]">
+              class="ink-sign-field"
+              :class="isDisabled(ctrl.id) ? 'pointer-events-none opacity-50' : ''"
+            >
               <template v-if="ctrl.type === 'textbox'">
-                <Label :for="`input_${ctrl.id}`" class="mb-2 flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                  {{ ctrl.label }}
-                  <span v-if="ctrl.required" class="text-xs text-destructive">*</span>
+                <Label :for="`input_${ctrl.id}`" class="ink-field-label">
+                  {{ ctrl.label }}<span v-if="ctrl.required" class="req" aria-hidden="true">*</span>
                 </Label>
                 <Input
                   :id="`input_${ctrl.id}`"
@@ -92,52 +116,71 @@
                   autocomplete="off"
                   :disabled="isDisabled(ctrl.id)"
                   :model-value="values[ctrl.id] ?? ''"
-                  :class="errors[ctrl.id] ? 'border-destructive focus-visible:ring-destructive/20' : ''"
-                  @update:model-value="onInput(ctrl, $event as string)" />
-                <p v-if="errors[ctrl.id]" class="mt-1.5 text-xs text-destructive">{{ errors[ctrl.id] }}</p>
+                  :aria-invalid="!!errors[ctrl.id]"
+                  :class="errors[ctrl.id] ? 'border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20' : ''"
+                  @update:model-value="onInput(ctrl, $event as string)"
+                />
+                <p v-if="errors[ctrl.id]" class="ink-field-error" role="alert">{{ errors[ctrl.id] }}</p>
               </template>
 
               <template v-else>
-                <div class="flex items-center gap-2.5 py-1">
+                <div class="flex items-start gap-2.5 py-1">
                   <Checkbox
                     :id="`input_${ctrl.id}`"
                     :model-value="!!values[ctrl.id]"
                     :disabled="isDisabled(ctrl.id)"
-                    @update:model-value="onCheck(ctrl, $event)">
-                    <span class="block h-2.5 w-2.5 rounded-sm bg-current"></span>
-                  </Checkbox>
-                  <Label :for="`input_${ctrl.id}`" class="cursor-pointer font-medium">
-                    {{ ctrl.label }}
-                    <span v-if="ctrl.required" class="ml-0.5 text-xs text-destructive">*</span>
+                    class="mt-0.5"
+                    @update:model-value="onCheck(ctrl, $event)"
+                  />
+                  <Label :for="`input_${ctrl.id}`" class="cursor-pointer text-[13px] leading-relaxed font-medium text-[var(--ink-ink-2)]">
+                    {{ ctrl.label }}<span v-if="ctrl.required" class="req" aria-hidden="true">*</span>
                   </Label>
                 </div>
-                <p v-if="errors[ctrl.id]" class="mt-1 ml-7 text-xs text-destructive">{{ errors[ctrl.id] }}</p>
+                <p v-if="errors[ctrl.id]" class="ink-field-error" role="alert">{{ errors[ctrl.id] }}</p>
               </template>
             </div>
           </template>
 
-          <div v-if="controls.length === 0 && templateReady" class="flex flex-col items-center justify-center rounded-[10px] border border-dashed border-border py-12 text-center">
-            <Icon name="file-text" :size="24" class="mb-2 text-muted-foreground/50" />
-            <p class="text-sm text-muted-foreground">该模板暂无表单项</p>
+          <div
+            v-if="controls.length === 0 && templateReady"
+            class="flex flex-col items-center justify-center rounded-xl border border-dashed border-border py-12 text-center"
+          >
+            <Icon name="file-text" :size="24" class="mb-2 text-muted-foreground/60" />
+            <p class="m-0 text-sm text-muted-foreground">该模板暂无表单项</p>
           </div>
         </div>
+
+        <p class="ink-sign-tip">
+          带 <span class="ink-req">*</span> 为必填项。保存后会在右侧生成签署图片，可在签署记录中预览或下载。
+        </p>
       </aside>
 
-      <main class="relative hidden flex-1 overflow-hidden bg-zinc-900 sm:flex">
-        <div ref="scrollContainer" class="flex flex-1 overflow-auto p-6 lg:p-10">
+      <main class="ink-canvas-area">
+        <div ref="scrollContainer" class="ink-canvas-scroll">
           <div
-            class="relative z-10 mx-auto my-auto shrink-0 overflow-hidden rounded-lg shadow-[0_25px_60px_-15px_rgba(0,0,0,0.5)]"
-            :style="{ width: displayWidth + 'px', height: displayHeight + 'px' }">
+            class="ink-canvas-paper"
+            :style="{ width: displayWidth + 'px', height: displayHeight + 'px' }"
+          >
             <canvas ref="bgCanvas" class="block h-full w-full rounded-lg"></canvas>
             <canvas ref="previewCanvas" class="absolute inset-0 block h-full w-full rounded-lg"></canvas>
           </div>
         </div>
+        <span class="ink-canvas-hint">
+          <Icon name="info" :size="13" />
+          滚轮缩放 · 拖拽平移画布
+        </span>
       </main>
     </div>
 
     <Teleport to="body">
       <Transition name="fade">
-        <div v-if="generating" class="fixed inset-0 z-[var(--z-modal)] flex flex-col items-center justify-center gap-5 bg-black/70 backdrop-blur-sm" role="status" aria-live="assertive" aria-label="正在生成签署文件">
+        <div
+          v-if="generating"
+          class="fixed inset-0 z-[var(--z-modal)] flex flex-col items-center justify-center gap-5 bg-black/70 backdrop-blur-sm"
+          role="status"
+          aria-live="assertive"
+          aria-label="正在生成签署文件"
+        >
           <div class="relative">
             <div class="h-14 w-14 animate-spin rounded-full border-[3px] border-white/10 border-t-primary"></div>
             <div class="absolute inset-0 flex items-center justify-center">
@@ -151,32 +194,11 @@
         </div>
       </Transition>
     </Teleport>
-
-    <Teleport to="body">
-      <Transition name="fade">
-        <div v-if="showMobilePreview" class="fixed inset-0 z-[var(--z-overlay)] flex flex-col bg-zinc-900 sm:hidden" role="dialog" aria-modal="true" aria-label="签署预览" @keydown.escape="showMobilePreview = false">
-          <div class="flex shrink-0 items-center justify-between border-b border-border/10 px-4 py-3">
-            <span class="text-sm font-medium text-white">签署预览</span>
-            <Button variant="ghost" size="icon" class="h-11 w-11 text-white" aria-label="关闭预览" @click="showMobilePreview = false">
-              <Icon name="x" :size="16" />
-            </Button>
-          </div>
-          <div ref="mobileScrollContainer" class="flex flex-1 overflow-auto p-4">
-            <div
-              class="relative z-10 mx-auto my-auto shrink-0 overflow-hidden rounded-lg shadow-[0_25px_60px_-15px_rgba(0,0,0,0.5)]"
-              :style="{ width: displayWidth + 'px', height: displayHeight + 'px' }">
-              <canvas ref="mobileBgCanvas" class="block h-full w-full rounded-lg"></canvas>
-              <canvas ref="mobilePreviewCanvas" class="absolute inset-0 block h-full w-full rounded-lg"></canvas>
-            </div>
-          </div>
-        </div>
-      </Transition>
-    </Teleport>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount, reactive, ref, computed, watch } from 'vue'
+import { onMounted, onBeforeUnmount, reactive, ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '@/api'
 import {
@@ -196,20 +218,32 @@ import {
   type RenderControl,
 } from '@/engine/canvasRenderer'
 import { escapeCSSString } from '@/utils/css'
+import { buildRecordDownloadName } from '@/utils/download'
 import { showToast } from '@/composables/useToast'
 import type { Control as TemplateControl, Rule as TemplateRule } from '@/types'
 import Icon from '@/components/Icon.vue'
+import InkBadge from '@/components/ink/InkBadge.vue'
+import InkBackButton from '@/components/ink/InkBackButton.vue'
+import InkSpinner from '@/components/ink/InkSpinner.vue'
+import InkTooltip from '@/components/ink/InkTooltip.vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Badge } from '@/components/ui/badge'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 
 const route = useRoute()
 const router = useRouter()
 const templateId = String(route.query.template_id || '')
 const recordId = String(route.query.record_id || '')
+const parsedRecordId = Number(recordId)
+const currentRecordId = ref<number | undefined>(
+  Number.isFinite(parsedRecordId) && parsedRecordId > 0 ? parsedRecordId : undefined,
+)
+
+function rememberRecord(recordID?: number) {
+  if (recordID && recordID > 0) currentRecordId.value = recordID
+}
 
 const templateName = ref('载入协议中...')
 const templateTitle = ref('')
@@ -229,10 +263,6 @@ const disabled = ref<Set<string>>(new Set())
 const bgCanvas = ref<HTMLCanvasElement | null>(null)
 const previewCanvas = ref<HTMLCanvasElement | null>(null)
 const scrollContainer = ref<HTMLDivElement | null>(null)
-const mobileBgCanvas = ref<HTMLCanvasElement | null>(null)
-const mobilePreviewCanvas = ref<HTMLCanvasElement | null>(null)
-const mobileScrollContainer = ref<HTMLDivElement | null>(null)
-const showMobilePreview = ref(false)
 const generating = ref(false)
 const templateReady = ref(false)
 const zoomLevel = ref(1)
@@ -263,35 +293,9 @@ const ctx: RuleEngineContext = {
 function isDisabled(id: string) { return disabled.value.has(id) }
 function getGroupDisplay(id: string) { return ctx.getGroupDisplay(id) }
 
-watch(showMobilePreview, (v) => {
-  if (v && mobileBgCanvas.value && mobilePreviewCanvas.value) {
-    const mobBg = mobileBgCanvas.value
-    const mobFg = mobilePreviewCanvas.value
-    mobBg.width = canvasWidth.value
-    mobBg.height = canvasHeight.value
-    mobFg.width = canvasWidth.value
-    mobFg.height = canvasHeight.value
-    const mobBgCtx = mobBg.getContext('2d')
-    if (mobBgCtx) renderBgCache(mobBgCtx, mobBg.width, mobBg.height, bgImg)
-    const mobFgCtx = mobFg.getContext('2d')
-    if (mobFgCtx) {
-      mobFgCtx.clearRect(0, 0, mobFg.width, mobFg.height)
-      controls.value.forEach(ctrl => {
-        if (ctx.getGroupDisplay(ctrl.id) === 'none') return
-        const value = values[ctrl.id]
-        if (ctrl.type === 'textbox' && value && String(value).trim() !== '') {
-          drawTextOnContext(mobFgCtx, String(value).trim(), ctrl)
-        } else if (ctrl.type === 'checkbox' && value === true) {
-          drawCheckOnContext(mobFgCtx, ctrl)
-        }
-      })
-    }
-  }
-})
-
 async function loadFontsForPreview() {
   try {
-    const fonts = await api.listFonts()
+    const fonts = await api.listAllFonts()
     for (const f of fonts) {
       const styleId = `font-${f.id}`
       if (!document.getElementById(styleId)) {
@@ -595,7 +599,12 @@ async function saveFields() {
   if (generating.value) return
   generating.value = true
   try {
-    await api.signTemplate(parseInt(templateId), { fields: data.fields, text_layer_data_url: data.textLayerDataURL })
+    const res = await api.signTemplate(parseInt(templateId), {
+      fields: data.fields,
+      text_layer_data_url: data.textLayerDataURL,
+      record_id: currentRecordId.value,
+    })
+    rememberRecord(res.record_id)
     showToast('表单已保存', 'success')
   } catch (err) {
     showToast('保存失败: ' + (err as Error).message, 'error')
@@ -614,10 +623,16 @@ async function generateAndDownload() {
     const res = await api.signTemplate(parseInt(templateId), {
       fields: data.fields,
       text_layer_data_url: data.textLayerDataURL,
+      record_id: currentRecordId.value,
     })
+    rememberRecord(res.record_id)
     const link = document.createElement('a')
     link.href = res.image_url!
-    link.download = `Signed_${templateTitle.value || 'protocol'}_${Date.now()}.png`
+    link.download = buildRecordDownloadName(
+      templateTitle.value || 'protocol',
+      new Date(),
+      res.record_id ?? currentRecordId.value,
+    )
     link.click()
     showToast('签署图片已生成并下载', 'success')
   } catch (err) {

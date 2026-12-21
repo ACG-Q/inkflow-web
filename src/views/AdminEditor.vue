@@ -1,97 +1,171 @@
 <template>
-  <div class="editor-root relative flex h-dvh flex-col overflow-hidden bg-[#eef2f6]">
-    <!-- 编辑器工具栏 -->
-    <div class="z-[var(--z-sidebar)] flex h-14 shrink-0 items-center justify-between border-b border-border bg-card px-4 shadow-[0_1px_4px_rgba(30,41,59,0.04)]">
-      <div class="flex min-w-0 items-center gap-2 sm:gap-3">
-        <Button variant="ghost" size="icon" title="返回上一页" aria-label="返回上一页" @click="router.back()"><Icon name="arrow-left" /></Button>
-        <Button variant="ghost" size="icon" class="lg:hidden" title="切换侧边栏" aria-label="切换侧边栏" @click="leftSidebarOpen = !leftSidebarOpen">
-          <Icon name="list" />
-        </Button>
-        <div class="flex min-w-0 items-baseline gap-2">
-          <h2 class="text-sm font-bold whitespace-nowrap text-foreground sm:text-base">协议模板配置终端</h2>
-          <Badge variant="secondary" class="hidden whitespace-nowrap sm:inline-block">v3.0 规则引擎</Badge>
+  <div class="ink-editor-root">
+    <header class="ink-editor-bar">
+      <div class="ink-editor-bar-left">
+        <InkBackButton fallback="/admin/templates" />
+        <div class="ink-editor-bar-title">
+          <h2>协议模板配置终端</h2>
+          <InkBadge tone="paper">v3.0 规则引擎</InkBadge>
         </div>
       </div>
-      <div class="flex items-center gap-2 sm:gap-3">
-        <div class="flex items-center gap-2 sm:hidden">
-          <Button variant="ghost" size="icon" :class="{ 'bg-primary/10 text-primary': controlListVisible }" @click="toggleControlList" title="控件列表" aria-label="控件列表">
-            <Icon name="list" />
+      <label class="sr-only" for="templateNameInput">模板名称</label>
+      <Input id="templateNameInput" v-model="templateName" class="ink-editor-name" placeholder="未命名协议" />
+      <div class="ink-editor-bar-right">
+        <InkTooltip text="导出当前模板为 ZIP">
+          <Button variant="outline" size="sm" @click="exportTemplate">
+            <Icon name="download" :size="14" />
+            <span class="hide-sm">导出模板</span>
           </Button>
-          <Button variant="ghost" size="icon" :class="{ 'bg-primary/10 text-primary': rulesPanelVisible }" @click="toggleRulesPanel" title="规则管理" aria-label="规则管理">
-            <Icon name="sliders" />
+        </InkTooltip>
+        <InkTooltip text="保存模板与控件配置">
+          <Button size="sm" @click="saveTemplate">
+            <Icon name="save" :size="14" />
+            <span class="hide-sm">保存模板</span>
           </Button>
-        </div>
-        <div class="hidden items-center gap-2 sm:flex">
-          <Button variant="ghost" size="sm" :class="{ 'bg-primary/10 font-semibold text-primary': controlListVisible }" @click="toggleControlList">
-            <Icon name="list" /><span>控件列表</span>
-          </Button>
-          <Button variant="ghost" size="sm" :class="{ 'bg-primary/10 font-semibold text-primary': rulesPanelVisible }" @click="toggleRulesPanel">
-            <Icon name="sliders" /><span>规则管理</span>
-          </Button>
-        </div>
-        <div class="hidden min-w-[180px] max-w-[320px] flex-1 border-l border-border pl-3 sm:block">
-          <label class="sr-only" for="templateNameInput">模板名称</label>
-          <Input id="templateNameInput" type="text" v-model="templateName" class="h-9 bg-muted" placeholder="未命名协议" />
-        </div>
-        <div class="flex items-center gap-1.5 border-l border-border pl-2 sm:gap-2 sm:pl-3">
-          <Button variant="outline" size="sm" class="gap-1 px-2 sm:px-3" @click="exportTemplate"><Icon name="download" /><span class="hidden sm:inline">导出模板</span></Button>
-          <Button size="sm" class="gap-1 px-2 sm:px-3" @click="saveTemplate"><Icon name="save" /><span class="hidden sm:inline">保存模板</span></Button>
-        </div>
+        </InkTooltip>
       </div>
+    </header>
+
+    <div class="ink-editor-mobile-bar">
+      <button
+        type="button"
+        class="ink-mobile-tab"
+        :class="{ active: leftSidebarOpen }"
+        @click="leftSidebarOpen = !leftSidebarOpen; propsVisible = false; controlListVisible = false; rulesPanelVisible = false"
+      >
+        <Icon name="image" :size="14" />
+        画板与控件
+      </button>
+      <button
+        type="button"
+        class="ink-mobile-tab"
+        :class="{ active: controlListVisible }"
+        @click="leftSidebarOpen = false; toggleControlList()"
+      >
+        <Icon name="list" :size="14" />
+        控件列表
+      </button>
+      <button
+        type="button"
+        class="ink-mobile-tab"
+        :class="{ active: rulesPanelVisible }"
+        @click="leftSidebarOpen = false; toggleRulesPanel()"
+      >
+        <Icon name="sliders" :size="14" />
+        规则管理
+      </button>
     </div>
 
-    <div class="relative flex flex-1 overflow-hidden">
-      <!-- 移动端侧边栏遮罩 -->
-      <div v-if="leftSidebarOpen" class="fixed inset-0 z-[var(--z-sidebar)] bg-black/40 lg:hidden" @click="leftSidebarOpen = false"></div>
-      <!-- 侧边栏 -->
-      <aside class="z-[var(--z-sidebar)] flex w-[280px] shrink-0 flex-col gap-5 overflow-y-auto border-r border-border bg-card p-4 transition-all duration-300 max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:top-[calc(3.5rem+var(--nav-h,0px))] max-lg:z-90 max-lg:shadow-xl" :class="{ 'max-lg:-translate-x-full': !leftSidebarOpen }">
-        <section class="flex flex-col gap-2">
-          <h3 class="ml-0.5 mb-1 flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase"><Icon name="image" /> 画板底图</h3>
+    <div class="ink-editor-body">
+      <div v-if="leftSidebarOpen" class="ink-editor-scrim" @click="leftSidebarOpen = false"></div>
+      <aside class="ink-editor-side" :class="{ open: leftSidebarOpen }">
+        <InkTooltip text="关闭画板面板">
+          <button
+            type="button"
+            class="ink-sheet-close"
+            aria-label="关闭画板面板"
+            @click="leftSidebarOpen = false"
+          >
+            <Icon name="x" :size="16" />
+          </button>
+        </InkTooltip>
+
+        <section class="ink-side-section">
+          <h3><Icon name="image" :size="13" /> 画板底图</h3>
           <input type="file" id="fileInput" accept=".pdf,image/*" class="hidden" aria-label="选择画板底图文件" @change="onFileChange" />
-          <Button variant="outline" class="h-[38px] w-full justify-start rounded-[10px]" @click="triggerFileInput"><Icon name="folder" /><span>{{ selectedFile ? '重新选择文件' : '选择文件' }}</span></Button>
-          <Button class="h-[38px] w-full rounded-[10px]" :disabled="!selectedFile" @click="onUpload"><Icon name="upload" /><span>开始上传</span></Button>
-          <p v-if="selectedFile" class="m-0 truncate rounded-lg bg-muted px-2.5 py-1.5 text-xs text-muted-foreground" :title="selectedFile.name">{{ selectedFile.name }}</p>
+          <InkTooltip :text="selectedFile ? '重新选择画板底图文件' : '选择 PDF 或图片作为画板底图'">
+            <Button variant="outline" size="sm" class="w-full justify-start" @click="triggerFileInput">
+              <Icon name="folder" :size="15" />
+              <span>{{ selectedFile ? '重新选择文件' : '选择文件' }}</span>
+            </Button>
+          </InkTooltip>
+          <InkTooltip :text="selectedFile ? '上传所选底图并生成画板' : '请先选择画板底图文件'">
+            <Button size="sm" class="w-full justify-start" :disabled="!selectedFile" @click="onUpload">
+              <Icon name="upload" :size="15" />
+              <span>开始上传</span>
+            </Button>
+          </InkTooltip>
+          <p v-if="selectedFile" class="ink-file-chip m-0" :title="selectedFile.name">{{ selectedFile.name }}</p>
         </section>
 
-        <section class="flex flex-col gap-2">
-          <h3 class="ml-0.5 mb-1 flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase"><Icon name="plus" /> 添加控件</h3>
-          <Button variant="outline" class="h-[38px] w-full justify-start rounded-[10px]" @click="addControl('textbox')"><Icon name="type" /><span>文本框</span></Button>
-          <Button variant="outline" class="h-[38px] w-full justify-start rounded-[10px]" @click="addControl('checkbox')"><Icon name="check-square" /><span>复选框</span></Button>
+        <section class="ink-side-section">
+          <h3><Icon name="plus" :size="13" /> 添加控件</h3>
+          <InkTooltip text="在画板添加文本输入控件">
+            <Button variant="outline" size="sm" class="w-full justify-start" @click="addControl('textbox')">
+              <Icon name="type" :size="15" />
+              <span>文本框</span>
+            </Button>
+          </InkTooltip>
+          <InkTooltip text="在画板添加勾选框控件">
+            <Button variant="outline" size="sm" class="w-full justify-start" @click="addControl('checkbox')">
+              <Icon name="check-square" :size="15" />
+              <span>复选框</span>
+            </Button>
+          </InkTooltip>
         </section>
 
-        <section class="flex flex-col gap-2">
-          <h3 class="ml-0.5 mb-1 flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase"><Icon name="sliders" /> 编辑器设置</h3>
+        <section class="ink-side-section">
+          <h3><Icon name="sliders" :size="13" /> 编辑器设置</h3>
           <div class="flex h-[38px] cursor-pointer items-center justify-between px-1">
-            <span class="text-sm text-foreground">自动对齐吸附</span>
+            <span class="text-sm text-[var(--ink-ink)]">自动对齐吸附</span>
             <Switch aria-label="自动对齐吸附" :model-value="enableSnapping" @update:model-value="(v: boolean) => (enableSnapping = v)" />
           </div>
         </section>
 
-        <section class="flex flex-col gap-1 rounded-[10px] bg-muted p-3">
-          <h3 class="ml-0.5 mb-1 flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase"><Icon name="info" /> 使用说明</h3>
-          <div class="text-xs leading-relaxed text-muted-foreground">
-            <p class="mb-1"><span class="font-semibold text-foreground">1.</span> 上传协议底图（支持 PDF / PNG / JPG）</p>
-            <p class="mb-1"><span class="font-semibold text-foreground">2.</span> 添加文本框或复选框，拖拽到合适位置</p>
-            <p class="mb-1"><span class="font-semibold text-foreground">3.</span> 点击控件编辑属性（字体、大小、占位文字）</p>
-            <p class="mb-1"><span class="font-semibold text-foreground">4.</span> 开启「必填」「签署日期」等规则</p>
-            <p class="mb-1"><span class="font-semibold text-foreground">5.</span> 点击保存，模板即可用于签署</p>
-            <div class="my-2 border-t border-border"></div>
-            <p class="mb-1"><kbd class="rounded-[5px] border border-border border-b-2 bg-card px-1.5 py-0.5 text-[13px] font-semibold text-foreground">Ctrl</kbd> + 滚轮 缩放画布</p>
-            <p class="mb-1"><kbd class="rounded-[5px] border border-border border-b-2 bg-card px-1.5 py-0.5 text-[13px] font-semibold text-foreground">Alt</kbd> 按住拖拽平移画布</p>
-            <p><kbd class="rounded-[5px] border border-border border-b-2 bg-card px-1.5 py-0.5 text-[13px] font-semibold text-foreground">Del</kbd> 快速删除选中控件</p>
+        <section class="ink-side-section">
+          <h3><Icon name="list" :size="13" /> 工作面板</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              :class="controlListVisible ? 'border-[var(--ink-green-700)] bg-[var(--ink-green-50)] text-[var(--ink-green-700)]' : ''"
+              @click="leftSidebarOpen = false; toggleControlList()"
+            >
+              <Icon name="list" :size="14" />
+              控件列表
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              :class="rulesPanelVisible ? 'border-[var(--ink-green-700)] bg-[var(--ink-green-50)] text-[var(--ink-green-700)]' : ''"
+              @click="leftSidebarOpen = false; toggleRulesPanel()"
+            >
+              <Icon name="sliders" :size="14" />
+              规则管理
+            </Button>
           </div>
+        </section>
+
+        <section class="ink-help-box">
+          <h3 class="mb-2 flex items-center gap-1.5 text-[11px] font-bold tracking-[0.1em] text-[var(--ink-ink-3)] uppercase">
+            <Icon name="info" :size="13" /> 使用说明
+          </h3>
+          <p><b>1.</b> 上传协议底图（支持 PDF / PNG / JPG）</p>
+          <p><b>2.</b> 添加文本框或复选框，拖拽到合适位置</p>
+          <p><b>3.</b> 点击控件编辑属性（字体、大小、占位文字）</p>
+          <p><b>4.</b> 开启「必填」「签署日期」等规则</p>
+          <p><b>5.</b> 点击保存，模板即可用于签署</p>
+          <p class="my-2 border-t border-[var(--ink-line)] pt-2"><kbd>Ctrl</kbd> + 滚轮 缩放画布</p>
+          <p><kbd>Alt</kbd> 按住拖拽平移画布</p>
+          <p><kbd>Del</kbd> 快速删除选中控件</p>
         </section>
       </aside>
 
-      <!-- 画布区域：滚动容器即「桌面」，画板绝对定位于其中，可拖出可视区后滚动查看 -->
-      <div class="relative flex flex-1 overflow-auto bg-[#eef2f6] bg-[radial-gradient(#d5dce3_1px,transparent_1px)] bg-size-[24px_24px]" id="scrollContainer" ref="scrollContainer">
-        <div v-if="loadPhase !== 'ready' && loadPhase !== 'idle' && loadPhase !== 'error'" class="absolute inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm">
-          <div class="flex flex-col items-center gap-3 text-muted-foreground">
+      <div class="ink-editor-canvas" id="scrollContainer" ref="scrollContainer">
+        <div
+          v-if="loadPhase !== 'ready' && loadPhase !== 'idle' && loadPhase !== 'error'"
+          class="absolute inset-0 z-50 flex items-center justify-center bg-[var(--ink-paper)]/85 backdrop-blur-sm"
+          role="status"
+        >
+          <div class="flex flex-col items-center gap-3 text-[var(--ink-ink-2)]">
             <div class="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent"></div>
             <span class="text-sm font-medium">{{ loadPhaseLabel }}</span>
           </div>
         </div>
-        <div v-if="loadPhase === 'error'" class="absolute inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm">
+        <div
+          v-if="loadPhase === 'error'"
+          class="absolute inset-0 z-50 flex items-center justify-center bg-[var(--ink-paper)]/85 backdrop-blur-sm"
+        >
           <div class="flex flex-col items-center gap-3 text-center">
             <div class="flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
               <Icon name="alert" :size="24" />
@@ -100,143 +174,235 @@
             <Button variant="outline" size="sm" @click="init()">重试</Button>
           </div>
         </div>
-        <div ref="boardEl" class="absolute h-fit w-fit rounded-md border border-border bg-card leading-none shadow-md" :style="{ left: boardOffset.x + 'px', top: (boardOffset.y + 100) + 'px' }">
+        <div
+          ref="boardEl"
+          class="absolute h-fit w-fit rounded-md border border-[var(--ink-line)] bg-white leading-none shadow-[0_18px_44px_-26px_rgba(24,37,29,0.45)]"
+          :style="{ left: boardOffset.x + 'px', top: boardOffset.y + 'px' }"
+        >
           <canvas ref="canvasEl"></canvas>
         </div>
       </div>
 
-      <!-- 属性面板移动端遮罩 -->
-      <div v-if="propsVisible" class="fixed inset-0 z-[var(--z-overlay)] bg-black/40 max-lg:block hidden" @click="propsVisible = false"></div>
+      <div v-if="propsVisible" class="ink-editor-scrim" @click="propsVisible = false"></div>
 
-      <!-- 属性面板 -->
-      <aside id="propsPanel" v-show="propsVisible" class="flex w-[320px] shrink-0 flex-col gap-3 overflow-y-auto border-l border-border bg-card p-4 max-lg:fixed max-lg:inset-y-0 max-lg:right-0 max-lg:top-[calc(3.5rem+var(--nav-h,0px))] max-lg:z-[var(--z-sticky)] max-lg:w-[85vw] max-lg:shadow-xl max-lg:border-l-0">
-        <div class="flex items-center justify-between border-b border-border pb-3">
-          <h3 class="flex items-center gap-2 text-[15px] font-semibold text-foreground"><Icon name="sliders" /> 控件属性</h3>
-          <Button variant="ghost" size="icon" title="关闭属性面板" aria-label="关闭属性面板" @click="propsVisible = false"><Icon name="x" /></Button>
+      <aside id="propsPanel" v-show="propsVisible" class="ink-editor-props" :class="{ open: propsVisible }">
+        <InkTooltip text="关闭属性面板">
+          <button
+            type="button"
+            class="ink-sheet-close"
+            aria-label="关闭属性面板"
+            @click="propsVisible = false"
+          >
+            <Icon name="x" :size="16" />
+          </button>
+        </InkTooltip>
+        <div class="flex items-center justify-between border-b border-[var(--ink-line)] pb-3">
+          <h3 class="flex items-center gap-2 text-[15px] font-semibold text-[var(--ink-ink)]">
+            <Icon name="sliders" :size="16" /> 控件属性
+          </h3>
+          <InkTooltip text="关闭属性面板">
+            <button
+              type="button"
+              class="ink-props-close"
+              aria-label="关闭属性面板"
+              @click="propsVisible = false"
+            >
+              <Icon name="x" :size="16" />
+            </button>
+          </InkTooltip>
         </div>
-        <div class="flex flex-col gap-3 rounded-[10px] border border-border bg-muted p-3.5">
-          <h4 class="m-0 text-xs font-semibold tracking-wider text-muted-foreground uppercase">基础</h4>
-          <label class="flex flex-col gap-1.5 text-xs text-foreground">
+
+        <div class="ink-prop-section">
+          <h4>基础</h4>
+          <label class="flex flex-col gap-1.5 text-xs text-[var(--ink-ink-2)]">
             <span class="font-medium">映射 ID（后端关联 Key）</span>
             <Input id="propId" placeholder="例如: user_name" v-model="propsState.id" class="h-[34px] bg-card" />
           </label>
-          <label class="flex flex-col gap-1.5 text-xs text-foreground">
+          <label class="flex flex-col gap-1.5 text-xs text-[var(--ink-ink-2)]">
             <span class="font-medium">字段标签（提示文本）</span>
             <Input id="propLabel" placeholder="例如: 甲方签名处" v-model="propsState.label" class="h-[34px] bg-card" />
           </label>
         </div>
-        <div v-if="showTextProps" id="textGroup" class="flex flex-col gap-3 rounded-[10px] border border-border bg-muted p-3.5">
-          <h4 class="m-0 text-xs font-semibold tracking-wider text-muted-foreground uppercase">文本样式</h4>
-          <label class="flex flex-col gap-1.5 text-xs text-foreground">
+
+        <div v-if="showTextProps" id="textGroup" class="ink-prop-section">
+          <h4>文本样式</h4>
+          <label class="flex flex-col gap-1.5 text-xs text-[var(--ink-ink-2)]">
             <span class="font-medium">字体大小 (px)</span>
             <Input id="propFontSize" type="number" v-model="propsState.fontSize" class="h-[34px] bg-card" />
           </label>
-          <label class="flex flex-col gap-1.5 text-xs text-foreground">
+          <label class="flex flex-col gap-1.5 text-xs text-[var(--ink-ink-2)]">
             <span class="font-medium">预设字体</span>
             <div ref="fontSelectRef" class="font-select relative" @click.stop="toggleFontDropdown">
-              <div class="flex h-[34px] cursor-pointer items-center gap-2 rounded-lg border border-border bg-card px-2.5 text-sm text-foreground transition-colors select-none hover:border-primary">
+              <div class="flex h-[34px] cursor-pointer items-center gap-2 rounded-lg border border-[var(--ink-line-2)] bg-card px-2.5 text-sm text-[var(--ink-ink)] transition-colors select-none hover:border-primary">
                 <span class="min-w-0 flex-1 truncate">{{ currentFontOpt ? currentFontOpt.text : 'Arial' }}</span>
-                <span class="shrink-0 text-sm text-muted-foreground" :style="currentFontOpt ? { fontFamily: currentFontOpt.fontCss } : undefined">ABC123</span>
-                <span class="shrink-0 border-l-[5px] border-r-[5px] border-t-[6px] border-l-transparent border-r-transparent border-t-muted-foreground transition-transform" :class="{ 'rotate-180': fontDropdownOpen }" aria-hidden="true"></span>
+                <span class="shrink-0 text-sm text-[var(--ink-ink-3)]" :style="currentFontOpt ? { fontFamily: currentFontOpt.fontCss } : undefined">ABC123</span>
+                <span class="shrink-0 border-l-[5px] border-r-[5px] border-t-[6px] border-l-transparent border-r-transparent border-t-[var(--ink-ink-3)] transition-transform" :class="{ 'rotate-180': fontDropdownOpen }" aria-hidden="true"></span>
               </div>
-              <div v-if="fontDropdownOpen" class="fixed z-[var(--z-toast)] max-h-[260px] overflow-y-auto rounded-lg border border-border bg-card p-1 shadow-lg" role="listbox"
-                   :style="{ top: fontDropdownPos.top + 'px', left: fontDropdownPos.left + 'px', width: fontDropdownPos.width + 'px' }">
-                <button v-for="opt in allFontOptions" :key="opt.value" type="button" role="option"
-                        class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm text-foreground transition-colors hover:bg-primary/10 hover:text-primary"
-                        :class="{ 'bg-primary/10 text-primary': opt.value === propsState.fontFamilyId }"
-                        @click="selectFontOption(opt)">
+              <div
+                v-if="fontDropdownOpen"
+                class="fixed z-[var(--z-toast)] max-h-[260px] overflow-y-auto rounded-lg border border-[var(--ink-line)] bg-[var(--ink-surface)] p-1 shadow-lg"
+                role="listbox"
+                :style="{ top: fontDropdownPos.top + 'px', left: fontDropdownPos.left + 'px', width: fontDropdownPos.width + 'px' }"
+              >
+                <button
+                  v-for="opt in allFontOptions"
+                  :key="opt.value"
+                  type="button"
+                  role="option"
+                  class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm text-[var(--ink-ink)] transition-colors hover:bg-[var(--ink-green-50)] hover:text-[var(--ink-green-700)]"
+                  :class="{ 'bg-[var(--ink-green-50)] text-[var(--ink-green-700)]': opt.value === propsState.fontFamilyId }"
+                  @click="selectFontOption(opt)"
+                >
                   <span class="min-w-0 flex-1 truncate">{{ opt.text }}</span>
                   <span class="shrink-0 text-[15px]" :style="{ fontFamily: opt.fontCss }">ABC123</span>
                 </button>
               </div>
             </div>
           </label>
-          <label id="previewTextGroup" class="flex flex-col gap-1.5 text-xs text-foreground">
+          <label id="previewTextGroup" class="flex flex-col gap-1.5 text-xs text-[var(--ink-ink-2)]">
             <span class="font-medium">预览显示文本</span>
             <Input id="propPreviewText" placeholder="在画布上显示的占位文字" v-model="propsState.previewText" class="h-[34px] bg-card" />
           </label>
         </div>
-        <div v-else id="checkGroup" class="flex flex-col gap-3 rounded-[10px] border border-border bg-muted p-3.5">
-          <h4 class="m-0 text-xs font-semibold tracking-wider text-muted-foreground uppercase">方框</h4>
-          <label class="flex flex-col gap-1.5 text-xs text-foreground">
+
+        <div v-else id="checkGroup" class="ink-prop-section">
+          <h4>方框</h4>
+          <label class="flex flex-col gap-1.5 text-xs text-[var(--ink-ink-2)]">
             <span class="font-medium">方框尺寸</span>
             <Input id="propCheckSize" type="number" v-model="propsState.checkSize" class="h-[34px] bg-card" />
           </label>
         </div>
-        <Button variant="outline" class="h-[38px] border-destructive text-destructive hover:bg-destructive hover:text-white" @click="deleteSelected"><Icon name="trash" /> 彻底移除控件</Button>
-        <div class="flex items-start gap-2 rounded-[10px] bg-primary/10 p-2.5 text-xs leading-relaxed text-muted-foreground"><Icon name="alert" class="mt-0.5 text-primary" /> 必填、默认值、校验规则请在「规则管理」中配置</div>
+
+        <InkTooltip text="移除当前选中的控件">
+          <Button variant="outline" size="sm" class="w-full border-destructive text-destructive hover:bg-destructive hover:text-white" @click="deleteSelected">
+            <Icon name="trash" :size="15" /> 彻底移除控件
+          </Button>
+        </InkTooltip>
+        <div class="flex items-start gap-2 rounded-[10px] bg-[var(--ink-green-50)] p-2.5 text-xs leading-relaxed text-[var(--ink-ink-2)]">
+          <Icon name="alert" :size="15" class="mt-0.5 shrink-0 text-primary" /> 必填、默认值、校验规则请在「规则管理」中配置
+        </div>
       </aside>
     </div>
 
-    <!-- 悬浮工具按钮 -->
-    <div class="fixed z-[var(--z-sticky)] flex items-center gap-1.5 rounded-xl border border-border bg-card p-2 shadow-lg max-lg:bottom-3 max-lg:left-1/2 max-lg:-translate-x-1/2 sm:right-[340px] sm:bottom-6">
-      <div class="flex items-center rounded-lg bg-muted p-0.5" role="group" aria-label="编辑工具">
-        <Button variant="ghost" :class="{ 'bg-card font-semibold text-primary shadow-sm': effectiveTool === 'edit' }" title="编辑模式（拖动控件）" aria-label="编辑模式" @click="activeTool = 'edit'"><Icon name="mouse-pointer" /><span class="max-lg:hidden">编辑</span></Button>
-        <Button variant="ghost" :class="{ 'bg-card font-semibold text-primary shadow-sm': effectiveTool === 'pan' }" title="拖动模式（平移画布）" aria-label="拖动模式" @click="activeTool = 'pan'"><Icon name="hand" /><span class="max-lg:hidden">拖动</span></Button>
+    <div class="ink-editor-floating">
+      <div class="flex items-center rounded-lg bg-[var(--ink-paper)] p-0.5" role="group" aria-label="编辑工具">
+        <InkTooltip text="编辑模式（拖动控件）">
+          <Button
+            variant="ghost"
+            size="sm"
+            :class="{ 'bg-[var(--ink-surface)] text-primary shadow-sm': effectiveTool === 'edit' }"
+            aria-label="编辑模式"
+            @click="activeTool = 'edit'"
+          >
+            <Icon name="mouse-pointer" :size="15" /><span class="max-lg:hidden">编辑</span>
+          </Button>
+        </InkTooltip>
+        <InkTooltip text="拖动模式（平移画布）">
+          <Button
+            variant="ghost"
+            size="sm"
+            :class="{ 'bg-[var(--ink-surface)] text-primary shadow-sm': effectiveTool === 'pan' }"
+            aria-label="拖动模式"
+            @click="activeTool = 'pan'"
+          >
+            <Icon name="hand" :size="15" /><span class="max-lg:hidden">拖动</span>
+          </Button>
+        </InkTooltip>
       </div>
-      <div class="mx-1 h-[22px] w-px bg-border"></div>
-      <div class="flex items-center gap-1.5">
-        <Button variant="ghost" size="icon" title="缩小" aria-label="缩小" @click="zoomOut"><Icon name="zoom-out" /></Button>
-        <span class="min-w-[46px] text-center text-xs font-semibold text-foreground tabular-nums">{{ zoomPercent }}</span>
-        <Button variant="ghost" size="icon" title="放大" aria-label="放大" @click="zoomIn"><Icon name="zoom-in" /></Button>
+      <div class="mx-1 h-[22px] w-px bg-[var(--ink-line)]"></div>
+      <div class="flex items-center gap-1">
+        <InkTooltip text="缩小">
+          <Button variant="ghost" size="icon-sm" aria-label="缩小" @click="zoomOut">
+            <Icon name="zoom-out" :size="15" />
+          </Button>
+        </InkTooltip>
+        <span class="min-w-[44px] text-center text-xs font-semibold text-[var(--ink-ink)] tabular-nums">{{ zoomPercent }}</span>
+        <InkTooltip text="放大">
+          <Button variant="ghost" size="icon-sm" aria-label="放大" @click="zoomIn">
+            <Icon name="zoom-in" :size="15" />
+          </Button>
+        </InkTooltip>
       </div>
-      <div class="mx-1 h-[22px] w-px bg-border"></div>
-      <Button variant="ghost" class="max-sm:hidden" title="适应宽度" aria-label="适应宽度" @click="fitToWidth"><Icon name="maximize" /><span>适应宽度</span></Button>
-      <Button variant="ghost" class="max-sm:hidden" title="1:1" aria-label="1:1缩放" @click="resetZoom"><Icon name="scan" /><span>1:1</span></Button>
+      <div class="mx-1 h-[22px] w-px bg-[var(--ink-line)]"></div>
+      <InkTooltip text="适应宽度">
+        <Button variant="ghost" size="sm" class="max-sm:hidden" aria-label="适应宽度" @click="fitToWidth">
+          <Icon name="maximize" :size="15" /><span>适应宽度</span>
+        </Button>
+      </InkTooltip>
+      <InkTooltip text="1:1 原始比例">
+        <Button variant="ghost" size="sm" class="max-sm:hidden" aria-label="1:1缩放" @click="resetZoom">
+          <Icon name="scan" :size="15" /><span>1:1</span>
+        </Button>
+      </InkTooltip>
     </div>
 
-    <!-- 移动端面板遮罩 -->
-    <div v-if="(controlListVisible || rulesPanelVisible)" class="fixed inset-0 z-[var(--z-overlay)] bg-black/40 max-sm:block hidden" @click="controlListVisible = false; rulesPanelVisible = false"></div>
+    <div
+      v-if="(controlListVisible || rulesPanelVisible)"
+      class="fixed inset-0 z-[var(--z-overlay)] bg-black/40 max-sm:block hidden"
+      @click="controlListVisible = false; rulesPanelVisible = false"
+    ></div>
 
-    <!-- 控件列表面板 -->
     <div
       id="controlListPanel"
-      class="draggable-panel absolute z-[var(--z-modal)] min-w-[300px] max-w-[360px] overflow-hidden rounded-xl border border-border bg-card shadow-lg max-sm:fixed max-sm:bottom-0 max-sm:left-0 max-sm:right-0 max-sm:min-w-0 max-sm:max-w-full max-sm:rounded-b-none max-sm:rounded-t-xl"
       v-show="controlListVisible"
+      class="draggable-panel absolute z-[var(--z-modal)] min-w-[300px] max-w-[360px] overflow-hidden rounded-xl border border-[var(--ink-line)] bg-[var(--ink-surface)] shadow-lg max-sm:fixed max-sm:bottom-0 max-sm:left-0 max-sm:right-0 max-sm:min-w-0 max-sm:max-w-full max-sm:rounded-b-none max-sm:rounded-t-xl"
       :style="{ left: panelPos.controlList.left + 'px', top: panelPos.controlList.top + 'px' }"
     >
-      <div class="flex cursor-grab items-center justify-between border-b border-border bg-muted p-2.5 select-none active:cursor-grabbing" @mousedown="startPanelDrag($event, 'controlList')">
-        <span class="flex items-center gap-2 text-sm font-semibold text-foreground"><Icon name="list" /> 控件列表</span>
-        <Button variant="ghost" size="icon" class="panel-close" title="关闭" aria-label="关闭控件列表面板" @click="controlListVisible = false"><Icon name="x" /></Button>
+      <div class="flex cursor-grab items-center justify-between border-b border-[var(--ink-line)] bg-[var(--ink-paper)] p-2.5 select-none active:cursor-grabbing" @mousedown="startPanelDrag($event, 'controlList')">
+        <span class="flex items-center gap-2 text-sm font-semibold text-[var(--ink-ink)]"><Icon name="list" :size="16" /> 控件列表</span>
+        <InkTooltip text="关闭控件列表">
+          <Button variant="ghost" size="icon-sm" class="panel-close" aria-label="关闭控件列表面板" @click="controlListVisible = false"><Icon name="x" :size="15" /></Button>
+        </InkTooltip>
       </div>
       <div class="max-h-[380px] overflow-y-auto p-2">
-        <div v-if="controlsList.length === 0" class="p-4 text-center text-xs text-muted-foreground">暂无控件，请先添加</div>
-        <div v-for="ctrl in controlsList" :key="ctrl.id" class="flex items-center justify-between gap-2 rounded-lg p-2 transition-colors hover:bg-muted">
+        <div v-if="controlsList.length === 0" class="p-4 text-center text-xs text-[var(--ink-ink-3)]">暂无控件，请先添加</div>
+        <div v-for="ctrl in controlsList" :key="ctrl.id" class="flex items-center justify-between gap-2 rounded-lg p-2 transition-colors hover:bg-[var(--ink-paper)]">
           <div class="flex min-w-0 flex-col gap-0.5">
-            <span class="self-start rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">{{ ctrl.customType === 'textbox' ? '文本框' : '复选框' }}</span>
-            <span class="max-w-[200px] truncate text-sm font-medium text-foreground">{{ ctrl.label }}<span v-if="ctrl.required" class="ml-1.5 rounded bg-destructive/10 px-1 text-[10px] text-destructive">必填</span></span>
-            <span class="font-mono text-[11px] text-muted-foreground">{{ ctrl.id }}</span>
+            <span class="self-start rounded-full bg-[var(--ink-green-50)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-green-700)]">{{ ctrl.customType === 'textbox' ? '文本框' : '复选框' }}</span>
+            <span class="max-w-[200px] truncate text-sm font-medium text-[var(--ink-ink)]">{{ ctrl.label }}<span v-if="ctrl.required" class="ml-1.5 rounded bg-destructive/10 px-1 text-[10px] text-destructive">必填</span></span>
+            <span class="font-mono text-[11px] text-[var(--ink-ink-3)]">{{ ctrl.id }}</span>
           </div>
           <div class="flex shrink-0 items-center gap-1">
-            <Button variant="ghost" size="icon" title="选中并聚焦" aria-label="选中并聚焦" @click="selectControlFromList(ctrl.id)"><Icon name="eye" /></Button>
-            <Button variant="ghost" size="icon" class="text-muted-foreground hover:bg-destructive/10 hover:text-destructive" title="删除" aria-label="删除控件" @click="deleteControlFromList(ctrl.id)"><Icon name="trash" /></Button>
+            <InkTooltip text="选中并聚焦">
+              <Button variant="ghost" size="icon-sm" aria-label="选中并聚焦" @click="selectControlFromList(ctrl.id)"><Icon name="eye" :size="15" /></Button>
+            </InkTooltip>
+            <InkTooltip text="删除控件">
+              <Button variant="ghost" size="icon-sm" class="text-[var(--ink-ink-3)] hover:bg-destructive/10 hover:text-destructive" aria-label="删除控件" @click="deleteControlFromList(ctrl.id)"><Icon name="trash" :size="15" /></Button>
+            </InkTooltip>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- 规则管理面板 -->
     <div
       id="rulesPanel"
-      class="draggable-panel absolute z-[var(--z-modal)] min-w-[300px] max-w-[360px] overflow-hidden rounded-xl border border-border bg-card shadow-lg max-sm:fixed max-sm:bottom-0 max-sm:left-0 max-sm:right-0 max-sm:min-w-0 max-sm:max-w-full max-sm:rounded-b-none max-sm:rounded-t-xl"
       v-show="rulesPanelVisible"
+      class="draggable-panel absolute z-[var(--z-modal)] min-w-[300px] max-w-[360px] overflow-hidden rounded-xl border border-[var(--ink-line)] bg-[var(--ink-surface)] shadow-lg max-sm:fixed max-sm:bottom-0 max-sm:left-0 max-sm:right-0 max-sm:min-w-0 max-sm:max-w-full max-sm:rounded-b-none max-sm:rounded-t-xl"
       :style="{ left: panelPos.rules.left + 'px', top: panelPos.rules.top + 'px' }"
     >
-      <div class="flex cursor-grab items-center justify-between border-b border-border bg-muted p-2.5 select-none active:cursor-grabbing" @mousedown="startPanelDrag($event, 'rules')">
-        <span class="flex items-center gap-2 text-sm font-semibold text-foreground"><Icon name="sliders" /> 规则管理</span>
-        <Button variant="ghost" size="icon" class="panel-close" title="关闭" aria-label="关闭规则管理面板" @click="rulesPanelVisible = false"><Icon name="x" /></Button>
+      <div class="flex cursor-grab items-center justify-between border-b border-[var(--ink-line)] bg-[var(--ink-paper)] p-2.5 select-none active:cursor-grabbing" @mousedown="startPanelDrag($event, 'rules')">
+        <span class="flex items-center gap-2 text-sm font-semibold text-[var(--ink-ink)]"><Icon name="sliders" :size="16" /> 规则管理</span>
+        <InkTooltip text="关闭规则管理">
+          <Button variant="ghost" size="icon-sm" class="panel-close" aria-label="关闭规则管理面板" @click="rulesPanelVisible = false"><Icon name="x" :size="15" /></Button>
+        </InkTooltip>
       </div>
       <div class="max-h-[380px] overflow-y-auto p-2">
-        <div v-if="rules.length === 0" class="p-4 text-center text-xs text-muted-foreground">暂无规则，点击下方按钮添加</div>
-        <div v-for="rule in rules" :key="rule.id" class="relative mb-2 rounded-lg border border-border p-2.5 transition-colors hover:border-primary hover:bg-primary/10">
-          <div class="mb-0.5 text-sm font-semibold text-foreground">{{ rule.name || rule.type }}</div>
-          <p class="pr-15 text-xs text-muted-foreground">{{ getRuleDescription(rule) }}</p>
+        <div v-if="rules.length === 0" class="p-4 text-center text-xs text-[var(--ink-ink-3)]">暂无规则，点击下方按钮添加</div>
+        <div v-for="rule in rules" :key="rule.id" class="relative mb-2 rounded-lg border border-[var(--ink-line)] p-2.5 transition-colors hover:border-[var(--ink-green-700)] hover:bg-[var(--ink-green-50)]">
+          <div class="mb-0.5 text-sm font-semibold text-[var(--ink-ink)]">{{ rule.name || rule.type }}</div>
+          <p class="pr-15 text-xs text-[var(--ink-ink-2)]">{{ getRuleDescription(rule) }}</p>
           <div class="absolute top-2 right-2 flex gap-1">
-            <Button variant="ghost" size="icon" title="编辑" aria-label="编辑规则" @click="openRuleModal(rule.id)"><Icon name="pencil" /></Button>
-            <Button variant="ghost" size="icon" class="text-muted-foreground hover:bg-destructive/10 hover:text-destructive" title="删除" aria-label="删除规则" @click="deleteRule(rule.id)"><Icon name="trash" /></Button>
+            <InkTooltip text="编辑规则">
+              <Button variant="ghost" size="icon-sm" aria-label="编辑规则" @click="openRuleModal(rule.id)"><Icon name="pencil" :size="15" /></Button>
+            </InkTooltip>
+            <InkTooltip text="删除规则">
+              <Button variant="ghost" size="icon-sm" class="text-[var(--ink-ink-3)] hover:bg-destructive/10 hover:text-destructive" aria-label="删除规则" @click="deleteRule(rule.id)"><Icon name="trash" :size="15" /></Button>
+            </InkTooltip>
           </div>
         </div>
-        <Button variant="outline" class="w-full border-dashed border-primary text-primary hover:bg-primary/10 hover:text-primary" @click="openRuleModal()"><Icon name="plus" /> 添加规则</Button>
+        <InkTooltip text="为控件添加新的条件规则">
+          <Button variant="outline" size="sm" class="w-full border-dashed border-primary text-primary hover:bg-[var(--ink-green-50)] hover:text-primary" @click="openRuleModal()"><Icon name="plus" :size="15" /> 添加规则</Button>
+        </InkTooltip>
       </div>
     </div>
 
@@ -245,7 +411,9 @@
       <div class="flex max-h-[82vh] w-[520px] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-2xl bg-card shadow-xl max-sm:w-full max-sm:h-full max-sm:max-w-full max-sm:rounded-none max-sm:max-h-none" role="dialog" aria-modal="true" aria-labelledby="ruleModalTitle">
         <div class="flex items-center justify-between border-b border-border px-4.5 py-3.5">
           <h3 id="ruleModalTitle" class="m-0 text-[15px] font-bold text-foreground">{{ ruleModalTitle }}</h3>
-          <Button variant="ghost" size="icon" class="h-11 w-11" title="关闭" aria-label="关闭规则编辑模态框" @click="closeRuleModal"><Icon name="x" /></Button>
+          <InkTooltip text="关闭">
+            <Button variant="ghost" size="icon" class="h-11 w-11" aria-label="关闭规则编辑模态框" @click="closeRuleModal"><Icon name="x" /></Button>
+          </InkTooltip>
         </div>
         <form @submit.prevent="saveRule">
           <div class="flex flex-col gap-3 overflow-y-auto px-4.5 py-4">
@@ -554,8 +722,12 @@
           </div>
 
           <div class="flex justify-end gap-2.5 border-t border-border px-4.5 py-3">
-            <Button type="button" variant="outline" @click="closeRuleModal">取消</Button>
-            <Button type="submit">保存</Button>
+            <InkTooltip text="放弃修改并关闭">
+              <Button type="button" variant="outline" @click="closeRuleModal">取消</Button>
+            </InkTooltip>
+            <InkTooltip text="保存规则设置">
+              <Button type="submit">保存</Button>
+            </InkTooltip>
           </div>
         </form>
       </div>
@@ -637,6 +809,10 @@ import { useRoute, useRouter } from 'vue-router'
 import { fabric } from 'fabric'
 import { api } from '@/api'
 import Icon from '@/components/Icon.vue'
+import InkBadge from '@/components/ink/InkBadge.vue'
+import InkBackButton from '@/components/ink/InkBackButton.vue'
+import InkTooltip from '@/components/ink/InkTooltip.vue'
+import { calcFitZoom } from '@/components/ink/editorLayout'
 import { showToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
 import { escapeCSSString } from '@/utils/css'
@@ -656,7 +832,6 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
-import { Badge } from '@/components/ui/badge'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 const route = useRoute()
@@ -911,8 +1086,7 @@ function centerBoard() {
 
 function fitToWidth() {
   if (!scrollContainer.value) return
-  const available = scrollContainer.value.clientWidth - 200
-  applyZoom(available / originalWidth)
+  applyZoom(calcFitZoom(scrollContainer.value.clientWidth, originalWidth))
   nextTick(centerBoard)
 }
 
@@ -1744,7 +1918,7 @@ function migrateLegacyRules(controls: any[]): RuleItem[] {
 
 async function loadFonts() {
   try {
-    const fonts = await api.listFonts()
+    const fonts = await api.listAllFonts()
     fontList.value = fonts
     for (const f of fonts) {
       const styleId = `font-${f.id}`

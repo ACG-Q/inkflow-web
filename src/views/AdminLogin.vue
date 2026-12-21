@@ -1,57 +1,109 @@
 <template>
-  <div class="flex min-h-dvh items-center justify-center bg-gradient-to-br from-background to-accent p-4">
-    <form class="w-full max-w-sm" @submit.prevent="submit">
-      <Card class="p-8">
-        <div class="mb-6 flex flex-col items-center gap-3">
-          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-            <Icon name="pencil" :size="22" />
-          </div>
-          <div class="text-center">
-            <h2 class="text-xl font-bold tracking-wide text-foreground">墨流 Inkflow</h2>
-            <p class="mt-1 text-sm text-muted-foreground">管理登录</p>
-          </div>
-        </div>
+  <div class="ink-login-page">
+    <header class="ink-login-header">
+      <InkBrand to="/" />
+      <InkBackButton fallback="/" aria-label="返回首页" tooltip="返回首页" label="返回首页" />
+    </header>
 
-        <div class="space-y-4">
-          <div class="space-y-1.5">
-            <Label for="login-username">用户名 <span class="text-destructive">*</span></Label>
-            <div class="relative">
-              <Icon name="user" :size="16"
-                    class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <Input id="login-username" ref="usernameRef" v-model="username" type="text" autocomplete="username"
-                     placeholder="admin" class="pl-9" :class="{ 'border-destructive focus-visible:ring-destructive': errors.username }" />
+    <main class="ink-login-main">
+      <div class="ink-login-card">
+        <section class="ink-login-brand">
+          <div>
+            <span class="ink-eyebrow">协议签署系统</span>
+            <h1>让每一次签署，<br />都清晰留痕。</h1>
+            <p>在线创建协议模板、配置手写字体，一键发起签署并自动归档成图。</p>
+          </div>
+          <ul class="ink-login-points">
+            <li>
+              <span class="lp-icon"><Icon name="sliders" :size="15" /></span>
+              模板与手写字体统一管理
+            </li>
+            <li>
+              <span class="lp-icon"><Icon name="pencil" :size="15" /></span>
+              表单填写后一键生成签署图片
+            </li>
+            <li>
+              <span class="lp-icon"><Icon name="download" :size="15" /></span>
+              签署记录可查、可预览、可下载
+            </li>
+          </ul>
+        </section>
+
+        <section class="ink-login-form-side">
+          <div class="ink-login-form-head">
+            <span class="head-icon"><Icon name="user" :size="20" /></span>
+            <div>
+              <h2>管理员登录</h2>
+              <p>使用管理员账号进入管理后台</p>
             </div>
-            <p v-if="errors.username" class="text-xs text-destructive">{{ errors.username }}</p>
           </div>
 
-          <div class="space-y-1.5">
-            <Label for="login-password">密码 <span class="text-destructive">*</span></Label>
-            <div class="relative">
-              <Icon name="lock" :size="16"
-                    class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <Input id="login-password" ref="passwordRef" v-model="password" :type="showPassword ? 'text' : 'password'" autocomplete="current-password"
-                     placeholder="请输入密码" class="pl-9 pr-9" :class="{ 'border-destructive focus-visible:ring-destructive': errors.password }" />
-              <button type="button" class="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground"
-                      @click="showPassword = !showPassword" tabindex="-1">
-                <Icon :name="showPassword ? 'eye-off' : 'eye'" :size="16" />
-              </button>
-            </div>
-            <p v-if="errors.password" class="text-xs text-destructive">{{ errors.password }}</p>
-          </div>
+          <form class="ink-login-form" @submit.prevent="submit">
+            <InkFormField label="用户名" for-id="login-username" required :error="errors.username">
+              <div class="ink-input-wrap">
+                <Icon name="user" :size="16" />
+                <Input
+                  id="login-username"
+                  ref="usernameRef"
+                  v-model="username"
+                  type="text"
+                  autocomplete="username"
+                  placeholder="请输入用户名"
+                  class="h-11 rounded-[11px] pl-[38px]"
+                  :aria-invalid="!!errors.username"
+                  :class="{ 'border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20': errors.username }"
+                />
+              </div>
+            </InkFormField>
 
-          <p v-if="error" class="text-center text-sm text-destructive">{{ error }}</p>
+            <InkFormField label="密码" for-id="login-password" required :error="errors.password">
+              <div class="ink-input-wrap">
+                <Icon name="lock" :size="16" />
+                <Input
+                  id="login-password"
+                  ref="passwordRef"
+                  v-model="password"
+                  :type="showPassword ? 'text' : 'password'"
+                  autocomplete="current-password"
+                  placeholder="请输入密码"
+                  class="ink-input-pw h-11 rounded-[11px] pr-[42px] pl-[38px]"
+                  :aria-invalid="!!errors.password"
+                  :class="{ 'border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20': errors.password }"
+                />
+                <InkTooltip :text="showPassword ? '隐藏密码' : '显示密码'">
+                  <button
+                    type="button"
+                    class="ink-toggle"
+                    :aria-label="showPassword ? '隐藏密码' : '显示密码'"
+                    :aria-pressed="showPassword"
+                    @click="showPassword = !showPassword"
+                  >
+                    <Icon :name="showPassword ? 'eye-off' : 'eye'" :size="16" />
+                  </button>
+                </InkTooltip>
+              </div>
+            </InkFormField>
 
-          <Button type="submit" class="w-full" size="lg" :disabled="loading">
-            {{ loading ? '登录中...' : '登 录' }}
-          </Button>
+            <p
+              v-if="error"
+              class="m-0 rounded-[10px] border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+              role="alert"
+            >
+              {{ error }}
+            </p>
 
-          <router-link to="/"
-                       class="inline-flex w-full items-center justify-center gap-1 text-sm text-muted-foreground transition-colors hover:text-primary">
-            <Icon name="arrow-left" :size="14" /> 返回首页
-          </router-link>
-        </div>
-      </Card>
-    </form>
+            <InkTooltip text="登录管理后台">
+              <Button type="submit" class="mt-1 h-11 w-full rounded-[11px] text-sm" size="lg" :disabled="loading">
+                <InkSpinner v-if="loading" size="sm" light />
+                <span>{{ loading ? '登录中...' : '登 录' }}</span>
+              </Button>
+            </InkTooltip>
+          </form>
+
+          <p class="ink-login-note">仅限管理员使用，登录后可管理模板、字体与签署记录</p>
+        </section>
+      </div>
+    </main>
   </div>
 </template>
 
@@ -61,10 +113,13 @@ import { useRouter, useRoute } from 'vue-router'
 import { api } from '@/api'
 import { refreshAuth } from '@/composables/useAuth'
 import Icon from '@/components/Icon.vue'
+import InkBackButton from '@/components/ink/InkBackButton.vue'
+import InkBrand from '@/components/ink/InkBrand.vue'
+import InkFormField from '@/components/ink/InkFormField.vue'
+import InkSpinner from '@/components/ink/InkSpinner.vue'
+import InkTooltip from '@/components/ink/InkTooltip.vue'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 
 const router = useRouter()
 const route = useRoute()
@@ -84,13 +139,17 @@ function validate() {
   return Object.keys(errors.value).length === 0
 }
 
+function focusFirstInvalid() {
+  nextTick(() => {
+    const firstField = errors.value.username ? usernameRef.value?.$el : passwordRef.value?.$el
+    firstField?.querySelector?.('input')?.focus() ?? firstField?.focus?.()
+  })
+}
+
 async function submit() {
   error.value = ''
   if (!validate()) {
-    nextTick(() => {
-      const firstField = errors.value.username ? usernameRef.value?.$el : passwordRef.value?.$el
-      firstField?.querySelector?.('input')?.focus() ?? firstField?.focus?.()
-    })
+    focusFirstInvalid()
     return
   }
   loading.value = true
@@ -102,10 +161,7 @@ async function submit() {
     router.push(typeof redirect === 'string' && redirect.startsWith('/') ? redirect : '/admin')
   } catch (err) {
     error.value = (err as Error).message || '登录失败'
-    nextTick(() => {
-      const firstField = errors.value.username ? usernameRef.value?.$el : passwordRef.value?.$el
-      firstField?.querySelector?.('input')?.focus() ?? firstField?.focus?.()
-    })
+    focusFirstInvalid()
   } finally {
     loading.value = false
   }
