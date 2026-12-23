@@ -1,7 +1,7 @@
 <template>
   <TooltipProvider>
     <router-view />
-    <Toaster position="top-center" />
+    <Toaster position="top-center" :offset="70" />
     <ConfirmDialog />
   </TooltipProvider>
 </template>

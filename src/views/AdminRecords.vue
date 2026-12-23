@@ -179,7 +179,6 @@
               @error="markThumbBroken(record.id)"
             />
             <InkMiniDoc v-else />
-            <span v-if="recordPageCount(record) > 1" class="ink-file-page-badge">{{ recordPageCount(record) }}</span>
           </button>
           <div class="ink-file-info">
             <div class="ink-file-title-line">
@@ -187,7 +186,7 @@
                 {{ record.template_name || '未命名模板' }}
               </span>
               <span class="ink-file-id">记录 #{{ record.id }}</span>
-              <span v-if="recordPageCount(record) > 1" class="ink-rec-multi-pill">{{ recordPageCount(record) }} 页</span>
+              <InkBadge v-if="recordPageCount(record) > 1" tone="green">{{ recordPageCount(record) }} 页</InkBadge>
             </div>
             <InkTooltip text="查看填写内容详情">
               <button
@@ -419,6 +418,7 @@ import type { SigningRecord } from '@/types'
 import Icon from '@/components/Icon.vue'
 import InkPage from '@/components/ink/InkPage.vue'
 import InkEmptyState from '@/components/ink/InkEmptyState.vue'
+import InkBadge from '@/components/ink/InkBadge.vue'
 import InkMiniDoc from '@/components/ink/InkMiniDoc.vue'
 import InkPagination from '@/components/ink/InkPagination.vue'
 import InkSpinner from '@/components/ink/InkSpinner.vue'

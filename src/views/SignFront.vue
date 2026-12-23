@@ -4,11 +4,10 @@
       <div class="ink-work-bar-left">
         <InkBackButton fallback="/" />
         <span class="ink-work-title">{{ templateName }}</span>
-        <InkBadge tone="green">签署模式</InkBadge>
-        <span v-if="pages.length > 1" class="ink-page-count-chip" aria-label="模板总页数">
-          <Icon name="file-text" :size="12" />
+        <InkBadge tone="green" class="ink-work-mode-badge">签署模式</InkBadge>
+        <InkBadge v-if="pages.length > 1" tone="outline" aria-label="模板总页数">
           共 {{ pages.length }} 页
-        </span>
+        </InkBadge>
       </div>
       <div class="ink-work-bar-right">
         <div class="ink-zoom-group">
@@ -41,7 +40,7 @@
             <span class="inline-flex items-center gap-1.5">
               <InkSpinner v-if="generating" size="sm" />
               <Icon v-else name="save" :size="14" />
-              <span class="hide-sm">保存</span>
+              <span>保存</span>
             </span>
           </InkTooltip>
         </Button>
@@ -50,12 +49,14 @@
             size="sm"
             class="rounded-r-none border-r-0"
             :disabled="generating || !templateReady"
+            aria-label="保存并下载签署文件"
             @click="generateAndDownload"
           >
             <InkTooltip :text="pages.length > 1 ? '保存并打包下载全部页面图片' : '保存并生成签署图片下载'">
               <span class="inline-flex items-center gap-1.5">
                 <Icon name="download" :size="14" />
                 <span class="hide-sm">保存并下载</span>
+                <span class="ink-sm-only">签署</span>
               </span>
             </InkTooltip>
           </Button>
@@ -90,30 +91,32 @@
       <aside class="ink-sign-panel">
         <div class="ink-info-strip">
           <Icon name="info" :size="14" class="shrink-0" />
-          <span>{{ pages.length > 1 ? '请逐页检查并填写表单，保存后生成全部页面签署文件' : '填写表单后可保存或生成签署文件' }}</span>
+          <span>{{ pages.length > 1 ? `请逐页检查并填写表单，点击「保存并下载」生成全部 ${pages.length} 页签署图片` : '填写表单后点击「保存并下载」生成签署图片' }}</span>
         </div>
 
-        <InkTooltip text="从剪贴板粘贴表单数据">
-          <Button variant="outline" size="sm" class="mb-4 w-full" :disabled="!templateReady" @click="pasteFields">
-            <Icon name="file-text" :size="14" />
-            粘贴表单数据
+        <div v-if="lastGenerated" class="ink-sign-result" role="status">
+          <div class="ink-sign-result-main">
+            <Icon name="file-check" :size="16" class="shrink-0 text-primary" />
+            <div class="min-w-0">
+              <strong class="ink-sign-result-title">
+                签署文件已生成{{ lastGenerated.recordId ? ` · 记录 #${lastGenerated.recordId}` : '' }}
+              </strong>
+              <span class="ink-sign-result-sub">共 {{ lastGenerated.urls.length }} 页，可随时再次下载</span>
+            </div>
+          </div>
+          <Button variant="outline" size="sm" @click="downloadLastResult">
+            <Icon name="download" :size="14" />
+            再次下载
           </Button>
-        </InkTooltip>
+        </div>
 
-        <div v-if="pages.length > 1" class="ink-sign-page-strip" role="tablist" aria-label="模板页面导航">
-          <button
-            v-for="(page, pIdx) in pages"
-            :key="buildPageKey(page, pIdx)"
-            type="button"
-            role="tab"
-            class="ink-sign-page-chip"
-            :class="{ active: activePageIndex === pIdx }"
-            :aria-selected="activePageIndex === pIdx"
-            @click="switchPage(pIdx)"
-          >
-            <span class="ink-sign-page-num">{{ pIdx + 1 }}</span>
-            <span class="ink-sign-page-chip-name">{{ page.name }}</span>
-          </button>
+        <div class="ink-sign-actions-row">
+          <InkTooltip text="从剪贴板粘贴表单数据">
+            <Button variant="outline" size="sm" class="w-full" :disabled="!templateReady" @click="pasteFields">
+              <Icon name="file-text" :size="14" />
+              粘贴表单数据
+            </Button>
+          </InkTooltip>
         </div>
 
         <p class="ink-form-section-label">表单信息</p>
@@ -203,7 +206,7 @@
         </div>
 
         <p class="ink-sign-tip">
-          带 <span class="ink-req">*</span> 为必填项。保存后会在右侧生成签署图片，可在签署记录中预览或下载。
+          带 <span class="ink-req">*</span> 为必填项。「保存」仅暂存填写内容，「保存并下载」会生成全部页面签署图片并自动归档。
         </p>
       </aside>
 
@@ -410,6 +413,7 @@ const previewCanvas = ref<HTMLCanvasElement | null>(null)
 const scrollContainer = ref<HTMLDivElement | null>(null)
 const generating = ref(false)
 const templateReady = ref(false)
+const lastGenerated = ref<{ urls: string[]; recordId?: number } | null>(null)
 const manualPasteOpen = ref(false)
 const manualPasteText = ref('')
 const zoomLevel = ref(1)
@@ -634,6 +638,7 @@ function scheduleRender() {
 }
 
 function onInput(ctrl: FormControl, value: string) {
+  lastGenerated.value = null
   values[ctrl.id] = value
   const errs = validateField(ctrl, value)
   errors[ctrl.id] = errs.join('；')
@@ -642,6 +647,7 @@ function onInput(ctrl: FormControl, value: string) {
 }
 
 function onCheck(ctrl: FormControl, checked: boolean | 'indeterminate') {
+  lastGenerated.value = null
   values[ctrl.id] = checked === true
   const errs = validateField(ctrl, values[ctrl.id])
   errors[ctrl.id] = errs.join('；')
@@ -659,6 +665,7 @@ function applyPastedText(text: string): boolean {
     showToast('未匹配到任何字段，请检查格式（字段名: 内容）', 'error')
     return false
   }
+  lastGenerated.value = null
   controls.value.forEach((ctrl) => {
     const errs = validateField(ctrl, values[ctrl.id])
     errors[ctrl.id] = errs.join('；')
@@ -846,11 +853,48 @@ async function saveFields() {
       record_id: currentRecordId.value,
     })
     rememberRecord(res.record_id)
-    showToast('表单已保存', 'success')
+    lastGenerated.value = null
+    showToast(
+      res.record_id
+        ? `表单已保存为记录 #${res.record_id}；如需签署文件请点击「保存并下载」`
+        : '表单已保存；如需签署文件请点击「保存并下载」',
+      'success',
+    )
   } catch (err) {
     showToast('保存失败: ' + (err as Error).message, 'error')
   } finally {
     generating.value = false
+  }
+}
+
+async function triggerResultDownload(urls: string[], recordId?: number, notify = true) {
+  const pngName = buildRecordDownloadName(
+    templateTitle.value || 'protocol',
+    new Date(),
+    recordId ?? currentRecordId.value,
+  )
+  if (urls.length > 1) {
+    const bundle = await buildImagesBundle(urls, pngName)
+    triggerBlobDownload(bundle.blob, bundle.filename)
+    if (notify) showToast(`签署文件已生成，共 ${urls.length} 页已打包下载`, 'success')
+  } else if (urls.length === 1) {
+    const link = document.createElement('a')
+    link.href = urls[0]
+    link.download = pngName
+    link.click()
+    if (notify) showToast('签署图片已生成并下载', 'success')
+  } else {
+    showToast('未返回签署文件地址', 'error')
+  }
+}
+
+async function downloadLastResult() {
+  if (!lastGenerated.value) return
+  try {
+    await triggerResultDownload(lastGenerated.value.urls, lastGenerated.value.recordId, false)
+    showToast('已重新下载签署文件', 'success')
+  } catch (err) {
+    showToast('下载失败: ' + (err as Error).message, 'error')
   }
 }
 
@@ -869,24 +913,10 @@ async function generateAndDownload() {
     })
     rememberRecord(res.record_id)
     const urls = res.image_urls?.length ? res.image_urls : (res.image_url ? [res.image_url] : [])
-    const pngName = buildRecordDownloadName(
-      templateTitle.value || 'protocol',
-      new Date(),
-      res.record_id ?? currentRecordId.value,
-    )
-    if (urls.length > 1) {
-      const bundle = await buildImagesBundle(urls, pngName)
-      triggerBlobDownload(bundle.blob, bundle.filename)
-      showToast(`签署文件已生成，共 ${urls.length} 页已打包下载`, 'success')
-    } else if (urls.length === 1) {
-      const link = document.createElement('a')
-      link.href = urls[0]
-      link.download = pngName
-      link.click()
-      showToast('签署图片已生成并下载', 'success')
-    } else {
-      showToast('未返回签署文件地址', 'error')
+    if (urls.length) {
+      lastGenerated.value = { urls, recordId: res.record_id ?? currentRecordId.value }
     }
+    await triggerResultDownload(urls, res.record_id ?? currentRecordId.value)
   } catch (err) {
     showToast((err as Error).message, 'error')
   } finally {

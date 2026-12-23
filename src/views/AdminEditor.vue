@@ -12,15 +12,17 @@
       <Input id="templateNameInput" v-model="templateName" class="ink-editor-name" placeholder="未命名协议" />
       <div class="ink-editor-bar-right">
         <InkTooltip text="导出当前模板为 ZIP">
-          <Button variant="outline" size="sm" @click="exportTemplate">
+          <Button variant="outline" size="sm" aria-label="导出模板" @click="exportTemplate">
             <Icon name="download" :size="14" />
             <span class="hide-sm">导出模板</span>
+            <span class="ink-sm-only">导出</span>
           </Button>
         </InkTooltip>
         <InkTooltip text="保存模板与控件配置">
-          <Button size="sm" @click="saveTemplate">
+          <Button size="sm" aria-label="保存模板" @click="saveTemplate">
             <Icon name="save" :size="14" />
             <span class="hide-sm">保存模板</span>
+            <span class="ink-sm-only">保存</span>
           </Button>
         </InkTooltip>
       </div>
@@ -73,7 +75,7 @@
         <section class="ink-side-section">
           <div class="ink-side-section-head">
             <h3><Icon name="layers" :size="13" /> 页面管理</h3>
-            <span class="ink-side-count">{{ pages.length }} 页</span>
+            <InkBadge tone="outline">{{ pages.length }} 页</InkBadge>
           </div>
           <div class="ink-editor-pages" role="listbox" aria-label="模板页面列表">
             <div
@@ -187,19 +189,21 @@
           </div>
         </section>
 
-        <section class="ink-help-box">
-          <h3 class="mb-2 flex items-center gap-1.5 text-[11px] font-bold tracking-[0.1em] text-[var(--ink-ink-3)] uppercase">
-            <Icon name="info" :size="13" /> 使用说明
-          </h3>
-          <p><b>1.</b> 上传协议底图（支持 PDF 自动分页 / PNG / JPG，可继续追加页面）</p>
-          <p><b>2.</b> 在页面管理切换页面，添加文本框或复选框并拖拽到合适位置</p>
-          <p><b>3.</b> 点击控件编辑属性（字体、大小、占位文字）</p>
-          <p><b>4.</b> 开启「必填」「签署日期」等规则</p>
-          <p><b>5.</b> 点击保存，模板即可用于签署</p>
-          <p class="my-2 border-t border-[var(--ink-line)] pt-2"><kbd>Ctrl</kbd> + 滚轮 缩放画布</p>
-          <p><kbd>Alt</kbd> 按住拖拽平移画布</p>
-          <p><kbd>Del</kbd> 快速删除选中控件</p>
-        </section>
+        <details class="ink-help-box">
+          <summary class="ink-help-summary">
+            <Icon name="info" :size="13" /> 使用说明（5 条）
+          </summary>
+          <div class="ink-help-body">
+            <p><b>1.</b> 上传协议底图（支持 PDF 自动分页 / PNG / JPG，可继续追加页面）</p>
+            <p><b>2.</b> 在页面管理切换页面，添加文本框或复选框并拖拽到合适位置</p>
+            <p><b>3.</b> 点击控件编辑属性（字体、大小、占位文字）</p>
+            <p><b>4.</b> 开启「必填」「签署日期」等规则</p>
+            <p><b>5.</b> 点击保存，模板即可用于签署</p>
+            <p class="my-2 border-t border-[var(--ink-line)] pt-2"><kbd>Ctrl</kbd> + 滚轮 缩放画布</p>
+            <p><kbd>Alt</kbd> 按住拖拽平移画布</p>
+            <p><kbd>Del</kbd> 快速删除选中控件</p>
+          </div>
+        </details>
       </aside>
 
       <div class="ink-editor-stage">
@@ -265,6 +269,8 @@
             class="ink-editor-pagebar-name"
             placeholder="页面名称"
             maxlength="30"
+            title="点击重命名页面"
+            aria-label="当前页名称"
           />
           <div v-if="pages.length > 1" class="ink-editor-pagebar-tabs" role="tablist" aria-label="页面切换">
             <button
@@ -281,6 +287,58 @@
               {{ idx + 1 }}
             </button>
           </div>
+        </div>
+
+        <div class="ink-editor-floating">
+          <div class="flex items-center rounded-lg bg-[var(--ink-paper)] p-0.5" role="group" aria-label="编辑工具">
+            <InkTooltip text="编辑模式（拖动控件）">
+              <Button
+                variant="ghost"
+                size="sm"
+                :class="{ 'bg-[var(--ink-surface)] text-primary shadow-sm': effectiveTool === 'edit' }"
+                aria-label="编辑模式"
+                @click="activeTool = 'edit'"
+              >
+                <Icon name="mouse-pointer" :size="15" /><span class="max-lg:hidden">编辑</span>
+              </Button>
+            </InkTooltip>
+            <InkTooltip text="拖动模式（平移画布）">
+              <Button
+                variant="ghost"
+                size="sm"
+                :class="{ 'bg-[var(--ink-surface)] text-primary shadow-sm': effectiveTool === 'pan' }"
+                aria-label="拖动模式"
+                @click="activeTool = 'pan'"
+              >
+                <Icon name="hand" :size="15" /><span class="max-lg:hidden">拖动</span>
+              </Button>
+            </InkTooltip>
+          </div>
+          <div class="mx-1 h-[22px] w-px bg-[var(--ink-line)]"></div>
+          <div class="flex items-center gap-1">
+            <InkTooltip text="缩小">
+              <Button variant="ghost" size="icon-sm" aria-label="缩小" @click="zoomOut">
+                <Icon name="zoom-out" :size="15" />
+              </Button>
+            </InkTooltip>
+            <span class="min-w-[44px] text-center text-xs font-semibold text-[var(--ink-ink)] tabular-nums">{{ zoomPercent }}</span>
+            <InkTooltip text="放大">
+              <Button variant="ghost" size="icon-sm" aria-label="放大" @click="zoomIn">
+                <Icon name="zoom-in" :size="15" />
+              </Button>
+            </InkTooltip>
+          </div>
+          <div class="mx-1 h-[22px] w-px bg-[var(--ink-line)]"></div>
+          <InkTooltip text="适应宽度">
+            <Button variant="ghost" size="sm" class="max-sm:hidden" aria-label="适应宽度" @click="fitToWidth">
+              <Icon name="maximize" :size="15" /><span>适应宽度</span>
+            </Button>
+          </InkTooltip>
+          <InkTooltip text="1:1 原始比例">
+            <Button variant="ghost" size="sm" class="max-sm:hidden" aria-label="1:1缩放" @click="resetZoom">
+              <Icon name="scan" :size="15" /><span>1:1</span>
+            </Button>
+          </InkTooltip>
         </div>
       </div>
 
@@ -385,58 +443,6 @@
       </aside>
     </div>
 
-    <div class="ink-editor-floating">
-      <div class="flex items-center rounded-lg bg-[var(--ink-paper)] p-0.5" role="group" aria-label="编辑工具">
-        <InkTooltip text="编辑模式（拖动控件）">
-          <Button
-            variant="ghost"
-            size="sm"
-            :class="{ 'bg-[var(--ink-surface)] text-primary shadow-sm': effectiveTool === 'edit' }"
-            aria-label="编辑模式"
-            @click="activeTool = 'edit'"
-          >
-            <Icon name="mouse-pointer" :size="15" /><span class="max-lg:hidden">编辑</span>
-          </Button>
-        </InkTooltip>
-        <InkTooltip text="拖动模式（平移画布）">
-          <Button
-            variant="ghost"
-            size="sm"
-            :class="{ 'bg-[var(--ink-surface)] text-primary shadow-sm': effectiveTool === 'pan' }"
-            aria-label="拖动模式"
-            @click="activeTool = 'pan'"
-          >
-            <Icon name="hand" :size="15" /><span class="max-lg:hidden">拖动</span>
-          </Button>
-        </InkTooltip>
-      </div>
-      <div class="mx-1 h-[22px] w-px bg-[var(--ink-line)]"></div>
-      <div class="flex items-center gap-1">
-        <InkTooltip text="缩小">
-          <Button variant="ghost" size="icon-sm" aria-label="缩小" @click="zoomOut">
-            <Icon name="zoom-out" :size="15" />
-          </Button>
-        </InkTooltip>
-        <span class="min-w-[44px] text-center text-xs font-semibold text-[var(--ink-ink)] tabular-nums">{{ zoomPercent }}</span>
-        <InkTooltip text="放大">
-          <Button variant="ghost" size="icon-sm" aria-label="放大" @click="zoomIn">
-            <Icon name="zoom-in" :size="15" />
-          </Button>
-        </InkTooltip>
-      </div>
-      <div class="mx-1 h-[22px] w-px bg-[var(--ink-line)]"></div>
-      <InkTooltip text="适应宽度">
-        <Button variant="ghost" size="sm" class="max-sm:hidden" aria-label="适应宽度" @click="fitToWidth">
-          <Icon name="maximize" :size="15" /><span>适应宽度</span>
-        </Button>
-      </InkTooltip>
-      <InkTooltip text="1:1 原始比例">
-        <Button variant="ghost" size="sm" class="max-sm:hidden" aria-label="1:1缩放" @click="resetZoom">
-          <Icon name="scan" :size="15" /><span>1:1</span>
-        </Button>
-      </InkTooltip>
-    </div>
-
     <div
       v-if="(controlListVisible || rulesPanelVisible)"
       class="fixed inset-0 z-[var(--z-overlay)] bg-black/40 max-sm:block hidden"
@@ -461,7 +467,7 @@
           <div class="flex min-w-0 flex-col gap-0.5">
             <span class="flex items-center gap-1.5">
               <span class="self-start rounded-full bg-[var(--ink-green-50)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-green-700)]">{{ ctrl.customType === 'textbox' ? '文本框' : '复选框' }}</span>
-              <span v-if="pages.length > 1" class="ink-ctrl-page-pill">第 {{ (ctrl.pageIndex ?? 0) + 1 }} 页</span>
+              <InkBadge v-if="pages.length > 1" tone="paper">第 {{ (ctrl.pageIndex ?? 0) + 1 }} 页</InkBadge>
             </span>
             <span class="max-w-[200px] truncate text-sm font-medium text-[var(--ink-ink)]">{{ ctrl.label }}<span v-if="ctrl.required" class="ml-1.5 rounded bg-destructive/10 px-1 text-[10px] text-destructive">必填</span></span>
             <span class="font-mono text-[11px] text-[var(--ink-ink-3)]">{{ ctrl.id }}</span>
