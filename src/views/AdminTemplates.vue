@@ -84,8 +84,8 @@
         :key="t.id"
         :name="t.name || '未命名模板'"
         :image-url="t.bg_image_url"
-        :meta="`创建于 ${formatDate(t.created_at)} · ${t.controls?.length ?? 0} 个表单项`"
-        tag="协议模板"
+        :meta="`创建于 ${formatDate(t.created_at)} · ${t.pageCount || 1} 页`"
+        :tag="(t.pageCount || 1) > 1 ? `${t.pageCount} 页模板` : '协议模板'"
         deletable
         @delete="deleteTemplate(t)"
       >

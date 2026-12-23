@@ -11,6 +11,18 @@ export interface Control {
   fontSize?: number
   fontFamily?: string
   defaultText?: string
+  pageId?: number
+  required?: boolean
+  checkSize?: number
+}
+
+export interface TemplatePage {
+  id: number
+  page_index: number
+  name: string
+  bg_image_url: string
+  width: number
+  height: number
 }
 
 export interface Rule {
@@ -42,6 +54,8 @@ export interface Template {
   bg_image_url: string
   width: number
   height: number
+  pages?: TemplatePage[]
+  pageCount?: number
   controls: Control[]
   rules: Rule[]
 }
@@ -52,6 +66,7 @@ export interface SigningRecord {
   template_name: string
   fields: Record<string, any>
   image_url: string
+  image_urls?: string[]
   ip: string
   created_at: string
 }
@@ -116,6 +131,16 @@ export interface GoControl {
   required: boolean
   preview_text: string
   check_size: number
+  page_id?: number
+}
+
+export interface GoTemplatePage {
+  id: number
+  page_index: number
+  name: string
+  bg_image: string
+  width: number
+  height: number
 }
 
 export interface GoRule {
@@ -145,6 +170,7 @@ export interface GoTemplateListItem {
   id: number
   name: string
   bg_image?: string
+  page_count?: number
   created_at: string
 }
 
@@ -155,6 +181,7 @@ export interface GoTemplate {
   width: number
   height: number
   created_at: string
+  pages?: GoTemplatePage[]
   controls: GoControl[]
   rules: GoRule[]
 }
@@ -173,6 +200,7 @@ export interface GoRecord {
   template_name: string
   fields_data: string
   image_url: string
+  image_urls?: string[]
   ip: string
   created_at: string
 }

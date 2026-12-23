@@ -11,11 +11,13 @@ import type {
   GoStats,
   GoTemplate,
   GoTemplateListItem,
+  GoTemplatePage,
   PageData,
   PageResult,
   Rule,
   SigningRecord,
   Template,
+  TemplatePage,
 } from '@/types'
 
 const BASE = '/api'
@@ -93,6 +95,9 @@ function fromGoControl(c: GoControl): Control {
     fontSize: c.font_size ?? undefined,
     fontFamily: c.font_family ?? undefined,
     defaultText: c.preview_text ?? undefined,
+    pageId: c.page_id ?? undefined,
+    required: c.required,
+    checkSize: c.check_size ?? undefined,
   }
 }
 
@@ -107,9 +112,32 @@ function toGoControl(c: Control): GoControl {
     height: c.height,
     font_size: c.fontSize ?? 0,
     font_family: c.fontFamily ?? '',
-    required: false,
+    required: !!c.required,
     preview_text: c.defaultText || '',
-    check_size: 0,
+    check_size: c.checkSize ?? 0,
+    page_id: c.pageId ?? 0,
+  }
+}
+
+function fromGoTemplatePage(p: GoTemplatePage): TemplatePage {
+  return {
+    id: p.id,
+    page_index: p.page_index,
+    name: p.name,
+    bg_image_url: bgToUrl(p.bg_image),
+    width: p.width,
+    height: p.height,
+  }
+}
+
+function toGoTemplatePage(p: TemplatePage): GoTemplatePage {
+  return {
+    id: p.id,
+    page_index: p.page_index,
+    name: p.name,
+    bg_image: stripStatic(p.bg_image_url || ''),
+    width: p.width,
+    height: p.height,
   }
 }
 
@@ -207,6 +235,7 @@ function toGoRule(r: Rule): GoRule {
 }
 
 function fromGoTemplate(t: GoTemplate): Template {
+  const pages = (t.pages || []).map(fromGoTemplatePage)
   return {
     id: t.id,
     name: t.name,
@@ -214,6 +243,8 @@ function fromGoTemplate(t: GoTemplate): Template {
     bg_image_url: bgToUrl(t.bg_image),
     width: t.width,
     height: t.height,
+    pages: pages.length ? pages : undefined,
+    pageCount: pages.length || 1,
     controls: (t.controls || []).map(fromGoControl),
     rules: (t.rules || []).map(fromGoRule),
   }
@@ -226,12 +257,16 @@ function fromGoRecord(r: GoRecord): SigningRecord {
   } catch (err) {
     console.warn('记录字段解析失败', r.id, err)
   }
+  const imageUrls = Array.isArray(r.image_urls) && r.image_urls.length
+    ? r.image_urls
+    : (r.image_url ? [r.image_url] : [])
   return {
     id: r.id,
     template_id: r.template_id,
     template_name: r.template_name,
     fields,
     image_url: r.image_url,
+    image_urls: imageUrls,
     ip: r.ip,
     created_at: r.created_at,
   }
@@ -264,6 +299,7 @@ const fromGoTemplateListItem = (it: GoTemplateListItem): Template => ({
   bg_image_url: it.bg_image ? bgToUrl(it.bg_image) : '',
   width: 0,
   height: 0,
+  pageCount: it.page_count && it.page_count > 0 ? it.page_count : 1,
   controls: [],
   rules: [],
 })
@@ -300,23 +336,33 @@ export const api = {
     if (data.width !== undefined) go.width = data.width
     if (data.height !== undefined) go.height = data.height
     if (data.bg_image_url !== undefined) go.bg_image = stripStatic(data.bg_image_url)
+    if (data.pages !== undefined) go.pages = data.pages.map(toGoTemplatePage)
     if (data.controls !== undefined) go.controls = data.controls.map(toGoControl)
     if (data.rules !== undefined) go.rules = data.rules.map(toGoRule)
     return request<null>(`/templates/${encodeURIComponent(id)}`, { method: 'PUT', body: jsonBody(go) })
   },
   deleteTemplate: (id: number | string) =>
     request<null>(`/templates/${encodeURIComponent(id)}`, { method: 'DELETE' }),
-  uploadTemplateFile: (id: number | string, file: File) => {
+  uploadTemplateFile: (id: number | string, file: File, append = false) => {
     const fd = new FormData()
     fd.append('file', file)
-    return request<{ bg_image: string; all_pages?: string[] }>(
+    if (append) fd.append('append', '1')
+    return request<{
+      bg_image: string
+      pages?: GoTemplatePage[]
+      all_pages?: string[]
+    }>(
       `/templates/${encodeURIComponent(id)}/upload`, { method: 'POST', body: fd },
-    ).then(d => ({
-      bg_image_url: bgToUrl(d.bg_image),
-      width: 0,
-      height: 0,
-      all_pages: d.all_pages,
-    }))
+    ).then((d) => {
+      const pages = (d.pages || []).map(fromGoTemplatePage)
+      return {
+        bg_image_url: bgToUrl(d.bg_image),
+        width: pages[0]?.width ?? 0,
+        height: pages[0]?.height ?? 0,
+        pages,
+        all_pages: d.all_pages,
+      }
+    })
   },
   exportTemplate: async (id: number | string): Promise<{ blob: Blob; filename: string }> => {
     const headers = new Headers()
@@ -347,16 +393,24 @@ export const api = {
   },
   signTemplate: (
     id: number | string,
-    data: { fields: Record<string, any>; text_layer_data_url?: string; record_id?: number },
+    data: {
+      fields: Record<string, any>
+      text_layer_data_url?: string
+      page_text_layers?: Record<string, string>
+      record_id?: number
+    },
   ) =>
-    request<{ image_url?: string; record_id?: number }>(`/templates/${encodeURIComponent(id)}/sign`, {
-      method: 'POST',
-      body: jsonBody({
-        fields_data: data.fields,
-        text_layer_data: data.text_layer_data_url ?? '',
-        record_id: data.record_id,
-      }),
-    }),
+    request<{ image_url?: string; image_urls?: string[]; record_id?: number }>(
+      `/templates/${encodeURIComponent(id)}/sign`, {
+        method: 'POST',
+        body: jsonBody({
+          fields_data: data.fields,
+          text_layer_data: data.text_layer_data_url ?? '',
+          page_text_layers: data.page_text_layers,
+          record_id: data.record_id,
+        }),
+      },
+    ),
   listRecords: (page = 1, pageSize = 20, sort = 'time_desc'): Promise<PageResult<SigningRecord>> => {
     const query = new URLSearchParams({
       page: String(page),

@@ -144,10 +144,10 @@ export function renderBgCache(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
-  bgImg: HTMLImageElement,
+  bgImg: HTMLImageElement | null,
 ): void {
   ctx.clearRect(0, 0, width, height)
-  if (bgImg.complete && bgImg.naturalWidth > 0) {
+  if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
     ctx.drawImage(bgImg, 0, 0, width, height)
   }
   drawPaperTexture(ctx, width, height)

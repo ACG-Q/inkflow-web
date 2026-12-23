@@ -5,7 +5,7 @@
         <InkBackButton fallback="/admin/templates" />
         <div class="ink-editor-bar-title">
           <h2>协议模板配置终端</h2>
-          <InkBadge tone="paper">v3.0 规则引擎</InkBadge>
+          <InkBadge tone="paper">{{ pages.length > 1 ? `多页 · ${pages.length} 页` : 'v3.0 规则引擎' }}</InkBadge>
         </div>
       </div>
       <label class="sr-only" for="templateNameInput">模板名称</label>
@@ -71,21 +71,72 @@
         </InkTooltip>
 
         <section class="ink-side-section">
+          <div class="ink-side-section-head">
+            <h3><Icon name="layers" :size="13" /> 页面管理</h3>
+            <span class="ink-side-count">{{ pages.length }} 页</span>
+          </div>
+          <div class="ink-editor-pages" role="listbox" aria-label="模板页面列表">
+            <div
+              v-for="(page, idx) in pages"
+              :key="pageKey(page, idx)"
+              class="ink-editor-page-card"
+              :class="{ active: activePageIndex === idx }"
+              role="option"
+              :aria-selected="activePageIndex === idx"
+              tabindex="0"
+              @click="switchEditorPage(idx)"
+              @keydown.enter.prevent="switchEditorPage(idx)"
+              @keydown.space.prevent="switchEditorPage(idx)"
+            >
+              <div class="ink-editor-page-thumb">
+                <img v-if="page.bg_image_url" :src="page.bg_image_url" :alt="`第 ${idx + 1} 页缩略图`" />
+                <span v-else class="ink-editor-page-thumb-empty"><Icon name="image" :size="18" /></span>
+              </div>
+              <div class="ink-editor-page-meta">
+                <span class="ink-editor-page-index">第 {{ idx + 1 }} 页</span>
+                <span class="ink-editor-page-name">{{ page.name || `第 ${idx + 1} 页` }}</span>
+                <span class="ink-editor-page-count">{{ pageControlCount(idx) }} 个控件</span>
+              </div>
+              <InkTooltip v-if="pages.length > 1" :text="`删除第 ${idx + 1} 页`">
+                <button
+                  type="button"
+                  class="ink-editor-page-del"
+                  :aria-label="`删除第 ${idx + 1} 页`"
+                  @click.stop="deletePage(idx)"
+                >
+                  <Icon name="trash" :size="13" />
+                </button>
+              </InkTooltip>
+            </div>
+          </div>
+        </section>
+
+        <section class="ink-side-section">
           <h3><Icon name="image" :size="13" /> 画板底图</h3>
           <input type="file" id="fileInput" accept=".pdf,image/*" class="hidden" aria-label="选择画板底图文件" @change="onFileChange" />
-          <InkTooltip :text="selectedFile ? '重新选择画板底图文件' : '选择 PDF 或图片作为画板底图'">
-            <Button variant="outline" size="sm" class="w-full justify-start" @click="triggerFileInput">
-              <Icon name="folder" :size="15" />
-              <span>{{ selectedFile ? '重新选择文件' : '选择文件' }}</span>
-            </Button>
-          </InkTooltip>
-          <InkTooltip :text="selectedFile ? '上传所选底图并生成画板' : '请先选择画板底图文件'">
-            <Button size="sm" class="w-full justify-start" :disabled="!selectedFile" @click="onUpload">
-              <Icon name="upload" :size="15" />
-              <span>开始上传</span>
-            </Button>
-          </InkTooltip>
+          <input ref="appendFileInput" type="file" accept=".pdf,image/*" class="hidden" aria-label="选择追加页面文件" @change="onAppendFileChange" />
+          <div class="grid gap-2">
+            <InkTooltip :text="selectedFile ? '重新选择替换全部页面的底图文件' : '选择 PDF 或图片替换全部页面'">
+              <Button variant="outline" size="sm" class="w-full justify-start" @click="triggerFileInput">
+                <Icon name="folder" :size="15" />
+                <span>{{ selectedFile ? '重新选择文件' : '选择底图文件' }}</span>
+              </Button>
+            </InkTooltip>
+            <InkTooltip :text="selectedFile ? '上传所选底图并替换全部页面' : '请先选择画板底图文件'">
+              <Button size="sm" class="w-full justify-start" :disabled="!selectedFile" @click="onUpload">
+                <Icon name="upload" :size="15" />
+                <span>上传并替换全部</span>
+              </Button>
+            </InkTooltip>
+            <InkTooltip text="上传 PDF 或图片，追加到现有页面末尾并保留现有控件">
+              <Button variant="outline" size="sm" class="w-full justify-start" @click="triggerAppendFileInput">
+                <Icon name="plus" :size="15" />
+                <span>追加页面</span>
+              </Button>
+            </InkTooltip>
+          </div>
           <p v-if="selectedFile" class="ink-file-chip m-0" :title="selectedFile.name">{{ selectedFile.name }}</p>
+          <p class="ink-side-hint">PDF 会自动拆分为多页，图片作为单页；追加页面不会影响已有控件。</p>
         </section>
 
         <section class="ink-side-section">
@@ -140,8 +191,8 @@
           <h3 class="mb-2 flex items-center gap-1.5 text-[11px] font-bold tracking-[0.1em] text-[var(--ink-ink-3)] uppercase">
             <Icon name="info" :size="13" /> 使用说明
           </h3>
-          <p><b>1.</b> 上传协议底图（支持 PDF / PNG / JPG）</p>
-          <p><b>2.</b> 添加文本框或复选框，拖拽到合适位置</p>
+          <p><b>1.</b> 上传协议底图（支持 PDF 自动分页 / PNG / JPG，可继续追加页面）</p>
+          <p><b>2.</b> 在页面管理切换页面，添加文本框或复选框并拖拽到合适位置</p>
           <p><b>3.</b> 点击控件编辑属性（字体、大小、占位文字）</p>
           <p><b>4.</b> 开启「必填」「签署日期」等规则</p>
           <p><b>5.</b> 点击保存，模板即可用于签署</p>
@@ -151,35 +202,85 @@
         </section>
       </aside>
 
-      <div class="ink-editor-canvas" id="scrollContainer" ref="scrollContainer">
-        <div
-          v-if="loadPhase !== 'ready' && loadPhase !== 'idle' && loadPhase !== 'error'"
-          class="absolute inset-0 z-50 flex items-center justify-center bg-[var(--ink-paper)]/85 backdrop-blur-sm"
-          role="status"
-        >
-          <div class="flex flex-col items-center gap-3 text-[var(--ink-ink-2)]">
-            <div class="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent"></div>
-            <span class="text-sm font-medium">{{ loadPhaseLabel }}</span>
-          </div>
-        </div>
-        <div
-          v-if="loadPhase === 'error'"
-          class="absolute inset-0 z-50 flex items-center justify-center bg-[var(--ink-paper)]/85 backdrop-blur-sm"
-        >
-          <div class="flex flex-col items-center gap-3 text-center">
-            <div class="flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
-              <Icon name="alert" :size="24" />
+      <div class="ink-editor-stage">
+        <div class="ink-editor-canvas" id="scrollContainer" ref="scrollContainer">
+          <div
+            v-if="loadPhase !== 'ready' && loadPhase !== 'idle' && loadPhase !== 'error'"
+            class="absolute inset-0 z-50 flex items-center justify-center bg-[var(--ink-paper)]/85 backdrop-blur-sm"
+            role="status"
+          >
+            <div class="flex flex-col items-center gap-3 text-[var(--ink-ink-2)]">
+              <div class="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent"></div>
+              <span class="text-sm font-medium">{{ loadPhaseLabel }}</span>
             </div>
-            <p class="text-sm text-destructive">{{ loadError || '加载失败' }}</p>
-            <Button variant="outline" size="sm" @click="init()">重试</Button>
+          </div>
+          <div
+            v-if="loadPhase === 'error'"
+            class="absolute inset-0 z-50 flex items-center justify-center bg-[var(--ink-paper)]/85 backdrop-blur-sm"
+          >
+            <div class="flex flex-col items-center gap-3 text-center">
+              <div class="flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+                <Icon name="alert" :size="24" />
+              </div>
+              <p class="text-sm text-destructive">{{ loadError || '加载失败' }}</p>
+              <Button variant="outline" size="sm" @click="init()">重试</Button>
+            </div>
+          </div>
+          <div
+            ref="boardEl"
+            class="absolute h-fit w-fit rounded-md border border-[var(--ink-line)] bg-white leading-none shadow-[0_18px_44px_-26px_rgba(24,37,29,0.45)]"
+            :style="{ left: boardOffset.x + 'px', top: boardOffset.y + 'px' }"
+          >
+            <canvas ref="canvasEl"></canvas>
           </div>
         </div>
-        <div
-          ref="boardEl"
-          class="absolute h-fit w-fit rounded-md border border-[var(--ink-line)] bg-white leading-none shadow-[0_18px_44px_-26px_rgba(24,37,29,0.45)]"
-          :style="{ left: boardOffset.x + 'px', top: boardOffset.y + 'px' }"
-        >
-          <canvas ref="canvasEl"></canvas>
+
+        <div v-if="pages.length" class="ink-editor-pagebar" role="navigation" aria-label="页面上下文">
+          <div class="ink-editor-pagebar-nav">
+            <button
+              type="button"
+              class="ink-canvas-nav-btn"
+              :disabled="activePageIndex <= 0"
+              aria-label="上一页"
+              @click="switchEditorPage(activePageIndex - 1)"
+            >
+              <Icon name="chevron-left" :size="15" />
+            </button>
+            <span class="ink-editor-pagebar-index">第 {{ activePageIndex + 1 }} / {{ pages.length }} 页</span>
+            <button
+              type="button"
+              class="ink-canvas-nav-btn"
+              :disabled="activePageIndex >= pages.length - 1"
+              aria-label="下一页"
+              @click="switchEditorPage(activePageIndex + 1)"
+            >
+              <Icon name="chevron-right" :size="15" />
+            </button>
+          </div>
+          <label class="sr-only" for="activePageNameInput">当前页名称</label>
+          <input
+            v-if="activePage"
+            id="activePageNameInput"
+            v-model="activePage.name"
+            class="ink-editor-pagebar-name"
+            placeholder="页面名称"
+            maxlength="30"
+          />
+          <div v-if="pages.length > 1" class="ink-editor-pagebar-tabs" role="tablist" aria-label="页面切换">
+            <button
+              v-for="(page, idx) in pages"
+              :key="pageKey(page, idx)"
+              type="button"
+              role="tab"
+              class="ink-editor-pagebar-tab"
+              :class="{ active: activePageIndex === idx }"
+              :aria-selected="activePageIndex === idx"
+              :aria-label="`切换到第 ${idx + 1} 页`"
+              @click="switchEditorPage(idx)"
+            >
+              {{ idx + 1 }}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -358,7 +459,10 @@
         <div v-if="controlsList.length === 0" class="p-4 text-center text-xs text-[var(--ink-ink-3)]">暂无控件，请先添加</div>
         <div v-for="ctrl in controlsList" :key="ctrl.id" class="flex items-center justify-between gap-2 rounded-lg p-2 transition-colors hover:bg-[var(--ink-paper)]">
           <div class="flex min-w-0 flex-col gap-0.5">
-            <span class="self-start rounded-full bg-[var(--ink-green-50)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-green-700)]">{{ ctrl.customType === 'textbox' ? '文本框' : '复选框' }}</span>
+            <span class="flex items-center gap-1.5">
+              <span class="self-start rounded-full bg-[var(--ink-green-50)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-green-700)]">{{ ctrl.customType === 'textbox' ? '文本框' : '复选框' }}</span>
+              <span v-if="pages.length > 1" class="ink-ctrl-page-pill">第 {{ (ctrl.pageIndex ?? 0) + 1 }} 页</span>
+            </span>
             <span class="max-w-[200px] truncate text-sm font-medium text-[var(--ink-ink)]">{{ ctrl.label }}<span v-if="ctrl.required" class="ml-1.5 rounded bg-destructive/10 px-1 text-[10px] text-destructive">必填</span></span>
             <span class="font-mono text-[11px] text-[var(--ink-ink-3)]">{{ ctrl.id }}</span>
           </div>
@@ -816,7 +920,14 @@ import { calcFitZoom } from '@/components/ink/editorLayout'
 import { showToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
 import { escapeCSSString } from '@/utils/css'
-import type { Rule as TemplateRule, Template } from '@/types'
+import {
+  buildEditorPages,
+  buildTemplateSavePayload,
+  mergeUploadedPages,
+  nextTempPageId,
+  type EditorPageData,
+} from '@/utils/templateEditor'
+import type { Rule as TemplateRule, Template, TemplatePage } from '@/types'
 import {
   applyControlsToCanvas,
   applyRulesToControls,
@@ -869,6 +980,7 @@ interface ControlListItem {
   customType: 'textbox' | 'checkbox'
   label: string
   required: boolean
+  pageIndex?: number
 }
 
 const canvasEl = ref<HTMLCanvasElement | null>(null)
@@ -881,6 +993,11 @@ const fontList = ref<{ id: string; display_name: string }[]>([])
 const templateName = ref('')
 const zoomPercent = ref('100%')
 const bgImageUrl = ref<string | null>(null)
+const pages = ref<EditorPageData[]>([])
+const activePageIndex = ref(0)
+const activePage = computed(() => pages.value[activePageIndex.value] || pages.value[0])
+const appendFileInput = ref<HTMLInputElement | null>(null)
+let pageRenderToken = 0
 const enableSnapping = ref(true)
 const isSpacePressed = ref(false)
 const isAltPressed = ref(false)
@@ -925,17 +1042,8 @@ const propsState = reactive({
   checkSize: 35,
 })
 
-watch(activeTool, (tool) => {
-  if (!canvas) return
-  canvas.selection = tool === 'edit'
-  canvas.defaultCursor = tool === 'edit' ? 'default' : 'grab'
-  canvas.getObjects().forEach((obj) => {
-    if ((obj as unknown as EditorControlObject).id === 'guide') return
-    const selectable = tool === 'edit'
-    obj.set({ selectable, evented: selectable })
-  })
-  canvas.discardActiveObject()
-  canvas.renderAll()
+watch(activeTool, () => {
+  syncToolState()
 })
 
 const ruleForm = reactive({
@@ -1032,9 +1140,41 @@ function getObjectById(id: string): fabric.Object | null {
   return canvas.getObjects().find(o => (o as unknown as EditorControlObject).id === id) || null
 }
 
+function syncActivePageControls() {
+  const page = activePage.value
+  if (!canvas || !page) return
+  page.controls = getControlsFromCanvas(canvas, page.id) as EditorPageData['controls']
+}
+
+function pageKey(page: EditorPageData, idx: number): string {
+  return `editor-page-${page.id}-${idx}`
+}
+
+function pageControlCount(idx: number): number {
+  if (idx === activePageIndex.value) {
+    return controlsList.value.filter(c => (c.pageIndex ?? activePageIndex.value) === idx).length
+  }
+  return pages.value[idx]?.controls.length ?? 0
+}
+
+function syncToolState() {
+  if (!canvas) return
+  const tool = activeTool.value
+  canvas.selection = tool === 'edit'
+  canvas.defaultCursor = tool === 'edit' ? 'default' : 'grab'
+  canvas.getObjects().forEach((obj) => {
+    if ((obj as unknown as EditorControlObject).id === 'guide') return
+    const selectable = tool === 'edit'
+    obj.set({ selectable, evented: selectable })
+  })
+  canvas.discardActiveObject()
+  canvas.renderAll()
+}
+
 function refreshControlList() {
   if (!canvas) return
-  controlsList.value = canvas
+  const activeIdx = activePageIndex.value
+  const activeItems: ControlListItem[] = canvas
     .getObjects()
     .filter(o => {
       const ctrl = o as unknown as EditorControlObject
@@ -1047,8 +1187,26 @@ function refreshControlList() {
         customType: ctrl.customType as 'textbox' | 'checkbox',
         label: ctrl.label || '未命名',
         required: !!ctrl.required,
+        pageIndex: activeIdx,
       }
     })
+  const list: ControlListItem[] = []
+  pages.value.forEach((page, idx) => {
+    if (idx === activeIdx) {
+      list.push(...activeItems)
+      return
+    }
+    page.controls.forEach((ctrl) => {
+      list.push({
+        id: ctrl.id,
+        customType: ctrl.type,
+        label: ctrl.label || '未命名',
+        required: !!ctrl.required || rules.value.some(r => r.type === 'required' && r.target === ctrl.id),
+        pageIndex: idx,
+      })
+    })
+  })
+  controlsList.value = list
 }
 
 let _refreshDebounceTimer: ReturnType<typeof setTimeout> | null = null
@@ -1078,8 +1236,9 @@ function centerBoard() {
   if (!sc || !board) return
   const boardW = board.offsetWidth
   const boardH = board.offsetHeight
+  const topPad = window.innerWidth <= 720 ? 104 : 60
   boardOffset.x = Math.max(0, (sc.clientWidth - boardW) / 2)
-  boardOffset.y = Math.max(0, (sc.clientHeight - boardH) / 2)
+  boardOffset.y = Math.max(topPad, (sc.clientHeight - boardH) / 2)
   sc.scrollLeft = 0
   sc.scrollTop = 0
 }
@@ -1091,24 +1250,96 @@ function fitToWidth() {
 }
 
 function createCanvas(w: number, h: number) {
-  if (canvas) canvas.dispose()
-  if (_contextmenuHandler && scrollContainer.value) {
-    scrollContainer.value.removeEventListener('contextmenu', _contextmenuHandler)
-    _contextmenuHandler = null
+  originalWidth = w
+  originalHeight = h
+  if (!canvas) {
+    const el = canvasEl.value
+    if (!el) return
+    canvas = setupCanvas(el, w, h, () => enableSnapping.value)
+    bindCanvasEvents(canvas)
+  } else {
+    canvas.discardActiveObject()
+    canvas.getObjects().slice().forEach(obj => canvas!.remove(obj))
+    canvas.setBackgroundImage(null as unknown as fabric.Image, () => {})
+    canvas.setDimensions({ width: w, height: h })
+    canvas.setZoom(1)
+    currentZoom = 1
+    zoomPercent.value = '100%'
   }
-  const el = canvasEl.value
-  if (!el) return
-  canvas = setupCanvas(el, w, h, () => enableSnapping.value)
-  bindCanvasEvents(canvas)
   nextTick(centerBoard)
 }
 
-function loadBackground(url: string, w: number, h: number) {
-  bgImageUrl.value = url
-  originalWidth = w
-  originalHeight = h
-  createCanvas(w, h)
-  fitToWidth()
+async function renderActivePage(opts: { fit?: boolean } = {}) {
+  const page = activePage.value
+  if (!page) return
+  const token = ++pageRenderToken
+  bgImageUrl.value = page.bg_image_url || null
+  originalWidth = page.width || 800
+  originalHeight = page.height || 1000
+  createCanvas(originalWidth, originalHeight)
+  if (!canvas) return
+  if (page.bg_image_url) {
+    try {
+      await loadBackgroundSafe(page.bg_image_url)
+    } catch (err) {
+      console.warn('背景图加载失败，使用空白背景', err)
+    }
+  }
+  if (token !== pageRenderToken || !canvas) return
+  applyControlsToCanvas(canvas, page.controls)
+  applyRulesToControls(canvas, rules.value)
+  syncToolState()
+  canvas.renderAll()
+  if (opts.fit !== false) fitToWidth()
+  refreshControlList()
+}
+
+async function switchEditorPage(index: number) {
+  if (index < 0 || index >= pages.value.length) return
+  if (index === activePageIndex.value || loadPhase.value !== 'ready') return
+  syncActivePageControls()
+  hideProps()
+  contextMenu.visible = false
+  activePageIndex.value = index
+  await renderActivePage()
+  leftSidebarOpen.value = false
+}
+
+function ruleReferencesControls(rule: RuleItem, ids: Set<string>): boolean {
+  if (rule.target && ids.has(rule.target)) return true
+  if (rule.source && ids.has(rule.source)) return true
+  if (Array.isArray(rule.targets) && rule.targets.some(id => ids.has(id))) return true
+  return false
+}
+
+async function deletePage(index: number) {
+  if (pages.value.length <= 1) {
+    showToast('至少保留一页', 'error')
+    return
+  }
+  const page = pages.value[index]
+  if (!page) return
+  const ok = await confirm(`确定删除第 ${index + 1} 页「${page.name || `第 ${index + 1} 页`}」吗？该页上的控件也会一并移除。`, '删除页面', 'danger')
+  if (!ok) return
+  const isActive = index === activePageIndex.value
+  const removedControls = isActive && canvas
+    ? getControlsFromCanvas(canvas, page.id)
+    : page.controls
+  const removedIds = new Set(removedControls.map(c => c.id))
+  if (removedIds.size > 0) {
+    rules.value = rules.value.filter(rule => !ruleReferencesControls(rule, removedIds))
+  }
+  pages.value.splice(index, 1)
+  pages.value.forEach((p, i) => { p.page_index = i })
+  if (isActive) {
+    hideProps()
+    activePageIndex.value = Math.min(index, pages.value.length - 1)
+    if (loadPhase.value === 'ready') await renderActivePage()
+  } else {
+    if (index < activePageIndex.value) activePageIndex.value -= 1
+    refreshControlList()
+  }
+  showToast('页面已删除', 'success')
 }
 
 async function loadBackgroundSafe(url: string): Promise<void> {
@@ -1486,22 +1717,37 @@ function addControl(type: 'textbox' | 'checkbox', x?: number, y?: number) {
   refreshControlList()
 }
 
-function selectControlFromList(id: string) {
+async function selectControlFromList(id: string) {
+  const item = controlsList.value.find(c => c.id === id)
+  const targetPage = item?.pageIndex ?? activePageIndex.value
+  if (targetPage !== activePageIndex.value) {
+    await switchEditorPage(targetPage)
+  }
   const obj = getObjectById(id)
   if (obj && canvas) {
     canvas.setActiveObject(obj)
     canvas.renderAll()
     showProps(obj)
+    leftSidebarOpen.value = false
   }
 }
 
 function deleteControlFromList(id: string) {
-  const obj = getObjectById(id)
-  if (!obj || !canvas) return
-  confirm(`确定删除控件"${(obj as unknown as EditorControlObject).label || id}"吗？`, '删除控件').then(ok => {
+  const item = controlsList.value.find(c => c.id === id)
+  const targetPage = item?.pageIndex ?? activePageIndex.value
+  confirm(`确定删除控件"${item?.label || id}"吗？`, '删除控件').then(ok => {
     if (!ok) return
-    canvas!.remove(obj)
-    if (canvas!.getActiveObject() === obj) hideProps()
+    if (targetPage !== activePageIndex.value) {
+      const page = pages.value[targetPage]
+      if (!page) return
+      page.controls = page.controls.filter(c => c.id !== id)
+      refreshControlList()
+      return
+    }
+    const obj = getObjectById(id)
+    if (!obj || !canvas) return
+    canvas.remove(obj)
+    if (canvas.getActiveObject() === obj) hideProps()
     refreshControlList()
   })
 }
@@ -1946,43 +2192,80 @@ function triggerFileInput() {
   input?.click()
 }
 
+function triggerAppendFileInput() {
+  appendFileInput.value?.click()
+}
+
 function onFileChange(e: Event) {
   const input = e.target as HTMLInputElement
   selectedFile.value = input.files?.[0] || null
 }
 
-async function uploadDocument(file: File): Promise<boolean> {
-  if (!currentTemplateId) {
-    try {
-      const created = await api.createTemplate('未命名模板')
-      currentTemplateId = created.id
-      router.replace({ query: { id: String(created.id) } })
-      templateName.value = '未命名模板'
-    } catch (err) {
-      showToast('创建模板失败，无法上传: ' + (err as Error).message, 'error')
-      return false
-    }
-  }
-  showToast('系统处理中...')
+async function onAppendFileChange(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  input.value = ''
+  await uploadDocument(file, true)
+}
+
+async function ensureTemplateForUpload(): Promise<boolean> {
+  if (currentTemplateId) return true
   try {
-    const d = await api.uploadTemplateFile(currentTemplateId, file)
-    if (d.bg_image_url) {
-      const [w, h] = await readImageDimensions(d.bg_image_url)
-      loadPhase.value = 'canvas'
-      loadBackground(d.bg_image_url, w || 800, h || 1100)
-      loadPhase.value = 'background'
-      try {
-        await loadBackgroundSafe(d.bg_image_url)
-      } catch (err) {
-        console.warn('背景图加载失败', err)
-      }
-      loadPhase.value = 'ready'
-      showToast('资源已挂载')
-      return true
-    } else {
+    const created = await api.createTemplate('未命名模板')
+    currentTemplateId = created.id
+    void router.replace({ query: { id: String(created.id) } })
+    templateName.value = '未命名模板'
+    return true
+  } catch (err) {
+    showToast('创建模板失败，无法上传: ' + (err as Error).message, 'error')
+    return false
+  }
+}
+
+async function fillPageDimensions(page: TemplatePage): Promise<TemplatePage> {
+  if (page.width > 0 && page.height > 0) return page
+  if (!page.bg_image_url) {
+    return { ...page, width: page.width || 800, height: page.height || 1000 }
+  }
+  const [w, h] = await readImageDimensions(page.bg_image_url)
+  return {
+    ...page,
+    width: page.width || w || 800,
+    height: page.height || h || 1000,
+  }
+}
+
+async function uploadDocument(file: File, append = false): Promise<boolean> {
+  if (!await ensureTemplateForUpload()) return false
+  showToast(append ? '正在追加页面...' : '系统处理中...')
+  try {
+    if (append) syncActivePageControls()
+    const d = await api.uploadTemplateFile(currentTemplateId!, file, append)
+    let uploaded: TemplatePage[] = d.pages?.length ? d.pages : []
+    if (!uploaded.length && d.bg_image_url) {
+      uploaded = [{
+        id: 0,
+        page_index: 0,
+        name: '第 1 页',
+        bg_image_url: d.bg_image_url,
+        width: d.width || 800,
+        height: d.height || 1000,
+      }]
+    }
+    if (!uploaded.length) {
       showToast('上传失败：未知错误', 'error')
       return false
     }
+    uploaded = await Promise.all(uploaded.map(fillPageDimensions))
+    const merged = mergeUploadedPages(pages.value, uploaded, append)
+    pages.value = merged.pages
+    activePageIndex.value = Math.min(merged.activeIndex, Math.max(0, pages.value.length - 1))
+    loadPhase.value = 'canvas'
+    await renderActivePage()
+    loadPhase.value = 'ready'
+    showToast(append ? `已追加页面，共 ${pages.value.length} 页` : '资源已挂载', 'success')
+    return true
   } catch (err) {
     showToast('上传请求失败: ' + (err as Error).message, 'error')
     return false
@@ -2001,24 +2284,23 @@ function readImageDimensions(url: string): Promise<[number, number]> {
 async function onUpload() {
   const file = selectedFile.value
   if (!file) return
-  await uploadDocument(file)
+  const ok = await uploadDocument(file, false)
+  if (ok) {
+    selectedFile.value = null
+    const input = document.getElementById('fileInput') as HTMLInputElement | null
+    if (input) input.value = ''
+  }
 }
 
 async function saveTemplate() {
-  const name = templateName.value
-  if (!name || !bgImageUrl.value) {
+  const name = templateName.value.trim()
+  syncActivePageControls()
+  if (!name || !pages.value.some(p => p.bg_image_url)) {
     showToast('请填写协议名称并上传底图', 'error')
     return
   }
   if (!canvas) return
-  const payload: Partial<Template> = {
-    name,
-    bg_image_url: bgImageUrl.value,
-    width: originalWidth,
-    height: originalHeight,
-    controls: getControlsFromCanvas(canvas),
-    rules: rules.value,
-  }
+  const payload = buildTemplateSavePayload(name, pages.value, rules.value)
   try {
     if (currentTemplateId) {
       await api.updateTemplate(currentTemplateId, payload)
@@ -2026,7 +2308,7 @@ async function saveTemplate() {
       const created = await api.createTemplate(name)
       currentTemplateId = created.id
       await api.updateTemplate(created.id, payload)
-      router.replace({ query: { id: String(created.id) } })
+      void router.replace({ query: { id: String(created.id) } })
     }
     showToast('配置已持久化', 'success')
     setTimeout(() => router.push('/'), SAVE_REDIRECT_DELAY)
@@ -2062,8 +2344,19 @@ async function init() {
   await loadFonts()
 
   if (!currentTemplateId) {
+    pages.value = [{
+      id: 0,
+      page_index: 0,
+      name: '第 1 页',
+      bg_image_url: '',
+      width: 800,
+      height: 1100,
+      controls: [],
+    }]
+    activePageIndex.value = 0
+    rules.value = []
     loadPhase.value = 'canvas'
-    createCanvas(800, 1100)
+    await renderActivePage()
     loadPhase.value = 'ready'
     return
   }
@@ -2071,25 +2364,11 @@ async function init() {
   try {
     const data = await api.getTemplate(currentTemplateId)
     templateName.value = data.name || '未命名模板'
-
-    loadPhase.value = 'canvas'
-    loadBackground(data.bg_image_url, data.width || 800, data.height || 1100)
-
-    loadPhase.value = 'background'
-    try {
-      await loadBackgroundSafe(data.bg_image_url)
-    } catch (err) {
-      console.warn('背景图加载失败，使用空白背景', err)
-    }
-
-    if (!canvas) return
-    loadPhase.value = 'controls'
-    applyControlsToCanvas(canvas, data.controls)
     rules.value = data.rules || migrateLegacyRules(data.controls)
-    applyRulesToControls(canvas, rules.value)
-    canvas.renderAll()
-    refreshControlList()
-
+    pages.value = buildEditorPages(data)
+    activePageIndex.value = 0
+    loadPhase.value = 'canvas'
+    await renderActivePage()
     loadPhase.value = 'ready'
   } catch (e) {
     console.error('加载模板失败', e)
@@ -2116,6 +2395,11 @@ onBeforeUnmount(() => {
   window.removeEventListener('mouseup', onWindowMouseUp)
   document.removeEventListener('mousedown', onFontDocMousedown)
   document.removeEventListener('mousedown', onDocClick)
+  pageRenderToken++
+  if (_contextmenuHandler && scrollContainer.value) {
+    scrollContainer.value.removeEventListener('contextmenu', _contextmenuHandler)
+    _contextmenuHandler = null
+  }
   if (canvas) {
     canvas.dispose()
     canvas = null

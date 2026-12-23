@@ -74,11 +74,11 @@
             type="button"
             class="ink-rec-thumb-media"
             :aria-label="`预览 ${record.template_name || '未命名模板'} 的签署图片`"
-            @click="previewImage(record.image_url)"
+            @click="previewRecordImages(record)"
           >
             <img
-              v-if="record.image_url && !isThumbBroken(record.id)"
-              :src="record.image_url"
+              v-if="coverUrl(record) && !isThumbBroken(record.id)"
+              :src="coverUrl(record)"
               :alt="`${record.template_name || '未命名模板'} 签署图片`"
               loading="lazy"
               @error="markThumbBroken(record.id)"
@@ -86,6 +86,10 @@
             <span v-else class="ink-rec-thumb-fallback">
               <InkMiniDoc />
               <span>暂无预览图</span>
+            </span>
+            <span v-if="recordPageCount(record) > 1" class="ink-rec-page-badge">
+              <Icon name="layers" :size="12" />
+              {{ recordPageCount(record) }} 页
             </span>
             <span class="ink-rec-thumb-eye" aria-hidden="true">
               <Icon name="eye" :size="15" />
@@ -122,20 +126,22 @@
                   type="button"
                   class="ink-row-btn"
                   aria-label="预览签署图片"
-                  @click="previewImage(record.image_url)"
+                  @click="previewRecordImages(record)"
                 >
                   <Icon name="eye" :size="15" />
                 </button>
               </InkTooltip>
-              <InkTooltip text="下载签署图片">
-                <a
+              <InkTooltip :text="recordPageCount(record) > 1 ? '下载全部页面（ZIP）' : '下载签署图片'">
+                <button
+                  type="button"
                   class="ink-row-btn"
-                  :href="record.image_url"
-                  :download="downloadName(record)"
-                  aria-label="下载签署图片"
+                  :disabled="downloadingId === record.id"
+                  :aria-label="recordPageCount(record) > 1 ? '下载全部页面 ZIP' : '下载签署图片'"
+                  @click="downloadRecord(record)"
                 >
-                  <Icon name="download" :size="15" />
-                </a>
+                  <InkSpinner v-if="downloadingId === record.id" size="sm" />
+                  <Icon v-else name="download" :size="15" />
+                </button>
               </InkTooltip>
               <InkTooltip text="返工">
                 <button type="button" class="ink-row-btn" aria-label="返工" @click="rework(record)">
@@ -163,16 +169,17 @@
             type="button"
             class="ink-file-thumb"
             :aria-label="`预览 ${record.template_name || '未命名模板'} 的签署图片`"
-            @click="previewImage(record.image_url)"
+            @click="previewRecordImages(record)"
           >
             <img
-              v-if="record.image_url && !isThumbBroken(record.id)"
-              :src="record.image_url"
+              v-if="coverUrl(record) && !isThumbBroken(record.id)"
+              :src="coverUrl(record)"
               :alt="`${record.template_name || '未命名模板'} 签署图片`"
               loading="lazy"
               @error="markThumbBroken(record.id)"
             />
             <InkMiniDoc v-else />
+            <span v-if="recordPageCount(record) > 1" class="ink-file-page-badge">{{ recordPageCount(record) }}</span>
           </button>
           <div class="ink-file-info">
             <div class="ink-file-title-line">
@@ -180,6 +187,7 @@
                 {{ record.template_name || '未命名模板' }}
               </span>
               <span class="ink-file-id">记录 #{{ record.id }}</span>
+              <span v-if="recordPageCount(record) > 1" class="ink-rec-multi-pill">{{ recordPageCount(record) }} 页</span>
             </div>
             <InkTooltip text="查看填写内容详情">
               <button
@@ -203,20 +211,22 @@
                 type="button"
                 class="ink-row-btn"
                 aria-label="预览签署图片"
-                @click="previewImage(record.image_url)"
+                @click="previewRecordImages(record)"
               >
                 <Icon name="eye" :size="15" />
               </button>
             </InkTooltip>
-            <InkTooltip text="下载签署图片">
-              <a
+            <InkTooltip :text="recordPageCount(record) > 1 ? '下载全部页面（ZIP）' : '下载签署图片'">
+              <button
+                type="button"
                 class="ink-row-btn"
-                :href="record.image_url"
-                :download="downloadName(record)"
-                aria-label="下载签署图片"
+                :disabled="downloadingId === record.id"
+                :aria-label="recordPageCount(record) > 1 ? '下载全部页面 ZIP' : '下载签署图片'"
+                @click="downloadRecord(record)"
               >
-                <Icon name="download" :size="15" />
-              </a>
+                <InkSpinner v-if="downloadingId === record.id" size="sm" />
+                <Icon v-else name="download" :size="15" />
+              </button>
             </InkTooltip>
             <InkTooltip text="返工">
               <button type="button" class="ink-row-btn" aria-label="返工" @click="rework(record)">
@@ -306,21 +316,103 @@
     </Dialog>
 
     <Dialog v-model:open="previewImageOpen">
-      <DialogContent class="sm:max-w-2xl" :show-close-button="false">
-        <img
-          v-if="previewImageUrl"
-          :src="previewImageUrl"
-          alt="签署图片"
-          loading="lazy"
-          class="max-h-[70vh] w-full rounded-lg object-contain"
-        />
+      <DialogContent class="ink-record-preview-dialog sm:max-w-4xl p-0 gap-0 overflow-hidden" :show-close-button="false">
+        <div class="ink-record-preview">
+          <div class="ink-record-preview-head">
+            <div class="min-w-0">
+              <h3 class="ink-record-preview-title">
+                {{ previewRecord?.template_name || '未命名模板' }}
+              </h3>
+              <p class="ink-record-preview-sub">
+                记录 #{{ previewRecord?.id }} · 第 {{ previewPageIndex + 1 }} / {{ previewImageUrls.length }} 页
+              </p>
+            </div>
+            <div class="ink-record-preview-actions">
+              <Button
+                v-if="previewRecord"
+                variant="outline"
+                size="sm"
+                class="gap-1.5"
+                :disabled="downloadingId === previewRecord.id"
+                @click="downloadRecord(previewRecord)"
+              >
+                <InkSpinner v-if="downloadingId === previewRecord.id" size="sm" />
+                <Icon v-else name="download" :size="14" />
+                {{ previewImageUrls.length > 1 ? '下载全部（ZIP）' : '下载图片' }}
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="关闭预览"
+                @click="previewImageOpen = false"
+              >
+                <Icon name="x" :size="16" />
+              </Button>
+            </div>
+          </div>
+
+          <div class="ink-record-preview-stage">
+            <button
+              v-if="previewImageUrls.length > 1"
+              type="button"
+              class="ink-record-preview-arrow"
+              :disabled="previewPageIndex <= 0"
+              aria-label="上一页"
+              @click="previewPageIndex -= 1"
+            >
+              <Icon name="chevron-left" :size="18" />
+            </button>
+            <img
+              v-if="previewImageUrl"
+              :src="previewImageUrl"
+              :alt="`签署图片 第 ${previewPageIndex + 1} 页`"
+              class="ink-record-preview-img"
+            />
+            <div v-else class="ink-record-preview-empty">
+              <InkMiniDoc />
+              <span>暂无预览图</span>
+            </div>
+            <button
+              v-if="previewImageUrls.length > 1"
+              type="button"
+              class="ink-record-preview-arrow"
+              :disabled="previewPageIndex >= previewImageUrls.length - 1"
+              aria-label="下一页"
+              @click="previewPageIndex += 1"
+            >
+              <Icon name="chevron-right" :size="18" />
+            </button>
+          </div>
+
+          <div
+            v-if="previewImageUrls.length > 1"
+            class="ink-record-preview-strip"
+            role="tablist"
+            aria-label="预览页面切换"
+          >
+            <button
+              v-for="(url, idx) in previewImageUrls"
+              :key="`${url}-${idx}`"
+              type="button"
+              role="tab"
+              class="ink-record-preview-thumb"
+              :class="{ active: previewPageIndex === idx }"
+              :aria-selected="previewPageIndex === idx"
+              :aria-label="`查看第 ${idx + 1} 页`"
+              @click="previewPageIndex = idx"
+            >
+              <img :src="url" :alt="`第 ${idx + 1} 页缩略图`" loading="lazy" />
+              <span>第 {{ idx + 1 }} 页</span>
+            </button>
+          </div>
+        </div>
       </DialogContent>
     </Dialog>
   </InkPage>
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '@/api'
 import type { SigningRecord } from '@/types'
@@ -341,6 +433,12 @@ import { showToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
 import { formatDate } from '@/utils/date'
 import { buildRecordDownloadName } from '@/utils/download'
+import {
+  downloadRecordImages,
+  recordImageUrls,
+  recordPageCount,
+  triggerBlobDownload,
+} from '@/utils/recordDownloads'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import {
@@ -358,8 +456,12 @@ const recordsErrorMessage = ref('')
 const templateControlsCache = ref(new Map<number, { id: string; label: string; type: string; x: number; y: number }[]>())
 const fieldsModalOpen = ref(false)
 const fieldEntries = ref<[string, string, string, string, boolean][]>([])
-const previewImageUrl = ref<string | null>(null)
+const previewRecord = ref<SigningRecord | null>(null)
+const previewImageUrls = ref<string[]>([])
+const previewPageIndex = ref(0)
 const previewImageOpen = ref(false)
+const previewImageUrl = computed(() => previewImageUrls.value[previewPageIndex.value] || null)
+const downloadingId = ref<number | null>(null)
 const sortBy = ref('time_desc')
 const page = ref(1)
 const pageSize = PAGE_SIZE_RECORDS
@@ -442,9 +544,29 @@ function downloadName(record: SigningRecord) {
   return buildRecordDownloadName(record.template_name, record.created_at, record.id)
 }
 
-function previewImage(url: string) {
-  previewImageUrl.value = url
+function coverUrl(record: SigningRecord) {
+  return recordImageUrls(record)[0] || ''
+}
+
+function previewRecordImages(record: SigningRecord) {
+  previewRecord.value = record
+  previewImageUrls.value = recordImageUrls(record)
+  previewPageIndex.value = 0
   previewImageOpen.value = true
+}
+
+async function downloadRecord(record: SigningRecord) {
+  if (downloadingId.value === record.id) return
+  downloadingId.value = record.id
+  try {
+    const bundle = await downloadRecordImages(record, downloadName(record))
+    triggerBlobDownload(bundle.blob, bundle.filename)
+    showToast(bundle.multi ? `已打包下载 ${recordPageCount(record)} 页签署图片` : '签署图片已下载', 'success')
+  } catch (err) {
+    showToast('下载失败：' + (err as Error).message, 'error')
+  } finally {
+    downloadingId.value = null
+  }
 }
 
 async function remove(recordId: number) {

@@ -5,6 +5,10 @@
         <InkBackButton fallback="/" />
         <span class="ink-work-title">{{ templateName }}</span>
         <InkBadge tone="green">签署模式</InkBadge>
+        <span v-if="pages.length > 1" class="ink-page-count-chip" aria-label="模板总页数">
+          <Icon name="file-text" :size="12" />
+          共 {{ pages.length }} 页
+        </span>
       </div>
       <div class="ink-work-bar-right">
         <div class="ink-zoom-group">
@@ -48,7 +52,7 @@
             :disabled="generating || !templateReady"
             @click="generateAndDownload"
           >
-            <InkTooltip text="保存并生成签署图片下载">
+            <InkTooltip :text="pages.length > 1 ? '保存并打包下载全部页面图片' : '保存并生成签署图片下载'">
               <span class="inline-flex items-center gap-1.5">
                 <Icon name="download" :size="14" />
                 <span class="hide-sm">保存并下载</span>
@@ -86,60 +90,108 @@
       <aside class="ink-sign-panel">
         <div class="ink-info-strip">
           <Icon name="info" :size="14" class="shrink-0" />
-          <span>填写表单后可保存或生成签署文件</span>
+          <span>{{ pages.length > 1 ? '请逐页检查并填写表单，保存后生成全部页面签署文件' : '填写表单后可保存或生成签署文件' }}</span>
         </div>
 
         <InkTooltip text="从剪贴板粘贴表单数据">
-          <Button variant="outline" size="sm" class="mb-[18px] w-full" @click="pasteFields">
+          <Button variant="outline" size="sm" class="mb-4 w-full" :disabled="!templateReady" @click="pasteFields">
             <Icon name="file-text" :size="14" />
             粘贴表单数据
           </Button>
         </InkTooltip>
 
+        <div v-if="pages.length > 1" class="ink-sign-page-strip" role="tablist" aria-label="模板页面导航">
+          <button
+            v-for="(page, pIdx) in pages"
+            :key="buildPageKey(page, pIdx)"
+            type="button"
+            role="tab"
+            class="ink-sign-page-chip"
+            :class="{ active: activePageIndex === pIdx }"
+            :aria-selected="activePageIndex === pIdx"
+            @click="switchPage(pIdx)"
+          >
+            <span class="ink-sign-page-num">{{ pIdx + 1 }}</span>
+            <span class="ink-sign-page-chip-name">{{ page.name }}</span>
+          </button>
+        </div>
+
         <p class="ink-form-section-label">表单信息</p>
         <div class="ink-sign-fields">
-          <template v-for="ctrl in controls" :key="ctrl.id">
-            <div
-              :id="`group_${ctrl.id}`"
-              :style="{ display: getGroupDisplay(ctrl.id) }"
-              class="ink-sign-field"
-              :class="isDisabled(ctrl.id) ? 'pointer-events-none opacity-50' : ''"
+          <section
+            v-for="(page, pIdx) in pages"
+            :key="buildPageKey(page, pIdx)"
+            class="ink-sign-page-group"
+            :class="{ active: activePageIndex === pIdx }"
+          >
+            <button
+              type="button"
+              class="ink-sign-page-head"
+              :aria-current="activePageIndex === pIdx ? 'page' : undefined"
+              @click="switchPage(pIdx)"
             >
-              <template v-if="ctrl.type === 'textbox'">
-                <Label :for="`input_${ctrl.id}`" class="ink-field-label">
-                  {{ ctrl.label }}<span v-if="ctrl.required" class="req" aria-hidden="true">*</span>
-                </Label>
-                <Input
-                  :id="`input_${ctrl.id}`"
-                  type="text"
-                  placeholder="请输入内容"
-                  autocomplete="off"
-                  :disabled="isDisabled(ctrl.id)"
-                  :model-value="values[ctrl.id] ?? ''"
-                  :aria-invalid="!!errors[ctrl.id]"
-                  :class="errors[ctrl.id] ? 'border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20' : ''"
-                  @update:model-value="onInput(ctrl, $event as string)"
-                />
-                <p v-if="errors[ctrl.id]" class="ink-field-error" role="alert">{{ errors[ctrl.id] }}</p>
+              <span class="ink-sign-page-head-index">第 {{ pIdx + 1 }} 页</span>
+              <span class="ink-sign-page-head-name">{{ page.name }}</span>
+              <span class="ink-sign-page-head-status">
+                {{ pageStats(pIdx).filled }}/{{ pageStats(pIdx).total }} 项
+              </span>
+            </button>
+
+            <div v-if="activePageIndex === pIdx || pages.length === 1" class="ink-sign-page-body">
+              <template v-for="ctrl in controlsByPage[pIdx] || []" :key="ctrl.id">
+                <div
+                  :id="`group_${ctrl.id}`"
+                  :style="{ display: getGroupDisplay(ctrl.id) }"
+                  class="ink-sign-field"
+                  :class="isDisabled(ctrl.id) ? 'pointer-events-none opacity-50' : ''"
+                >
+                  <template v-if="ctrl.type === 'textbox'">
+                    <Label :for="`input_${ctrl.id}`" class="ink-field-label">
+                      {{ ctrl.label }}<span v-if="ctrl.required" class="req" aria-hidden="true">*</span>
+                    </Label>
+                    <Input
+                      :id="`input_${ctrl.id}`"
+                      type="text"
+                      placeholder="请输入内容"
+                      autocomplete="off"
+                      :disabled="isDisabled(ctrl.id)"
+                      :model-value="values[ctrl.id] ?? ''"
+                      :aria-invalid="!!errors[ctrl.id]"
+                      :class="errors[ctrl.id] ? 'border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20' : ''"
+                      @focus="switchPage(pIdx)"
+                      @update:model-value="onInput(ctrl, $event as string)"
+                    />
+                    <p v-if="errors[ctrl.id]" class="ink-field-error" role="alert">{{ errors[ctrl.id] }}</p>
+                  </template>
+
+                  <template v-else>
+                    <div class="flex items-start gap-2.5 py-1">
+                      <Checkbox
+                        :id="`input_${ctrl.id}`"
+                        :model-value="!!values[ctrl.id]"
+                        :disabled="isDisabled(ctrl.id)"
+                        class="mt-0.5"
+                        @update:model-value="onCheck(ctrl, $event)"
+                      />
+                      <Label :for="`input_${ctrl.id}`" class="cursor-pointer text-[13px] leading-relaxed font-medium text-[var(--ink-ink-2)]">
+                        {{ ctrl.label }}<span v-if="ctrl.required" class="req" aria-hidden="true">*</span>
+                      </Label>
+                    </div>
+                    <p v-if="errors[ctrl.id]" class="ink-field-error" role="alert">{{ errors[ctrl.id] }}</p>
+                  </template>
+                </div>
               </template>
 
-              <template v-else>
-                <div class="flex items-start gap-2.5 py-1">
-                  <Checkbox
-                    :id="`input_${ctrl.id}`"
-                    :model-value="!!values[ctrl.id]"
-                    :disabled="isDisabled(ctrl.id)"
-                    class="mt-0.5"
-                    @update:model-value="onCheck(ctrl, $event)"
-                  />
-                  <Label :for="`input_${ctrl.id}`" class="cursor-pointer text-[13px] leading-relaxed font-medium text-[var(--ink-ink-2)]">
-                    {{ ctrl.label }}<span v-if="ctrl.required" class="req" aria-hidden="true">*</span>
-                  </Label>
-                </div>
-                <p v-if="errors[ctrl.id]" class="ink-field-error" role="alert">{{ errors[ctrl.id] }}</p>
-              </template>
+              <button
+                v-if="(controlsByPage[pIdx] || []).length === 0"
+                type="button"
+                class="ink-sign-page-empty"
+                @click="switchPage(pIdx)"
+              >
+                此页暂无填写项，点击查看页面
+              </button>
             </div>
-          </template>
+          </section>
 
           <div
             v-if="controls.length === 0 && templateReady"
@@ -156,6 +208,32 @@
       </aside>
 
       <main class="ink-canvas-area">
+        <div class="ink-canvas-context">
+          <div class="ink-canvas-context-main">
+            <span class="ink-canvas-context-index">第 {{ activePageIndex + 1 }} / {{ pages.length }} 页</span>
+            <span class="ink-canvas-context-name">{{ activePage?.name || '第 1 页' }}</span>
+          </div>
+          <div v-if="pages.length > 1" class="ink-canvas-context-nav">
+            <button
+              type="button"
+              class="ink-canvas-nav-btn"
+              :disabled="activePageIndex <= 0"
+              aria-label="上一页"
+              @click="switchPage(activePageIndex - 1)"
+            >
+              <Icon name="chevron-left" :size="15" />
+            </button>
+            <button
+              type="button"
+              class="ink-canvas-nav-btn"
+              :disabled="activePageIndex >= pages.length - 1"
+              aria-label="下一页"
+              @click="switchPage(activePageIndex + 1)"
+            >
+              <Icon name="chevron-right" :size="15" />
+            </button>
+          </div>
+        </div>
         <div ref="scrollContainer" class="ink-canvas-scroll">
           <div
             class="ink-canvas-paper"
@@ -165,12 +243,66 @@
             <canvas ref="previewCanvas" class="absolute inset-0 block h-full w-full rounded-lg"></canvas>
           </div>
         </div>
-        <span class="ink-canvas-hint">
+        <div class="ink-canvas-hint">
           <Icon name="info" :size="13" />
           滚轮缩放 · 拖拽平移画布
-        </span>
+        </div>
+        <div v-if="pages.length > 1" class="ink-canvas-pager" role="navigation" aria-label="画布页码切换">
+          <button
+            type="button"
+            class="ink-canvas-pager-arrow"
+            :disabled="activePageIndex <= 0"
+            aria-label="上一页"
+            @click="switchPage(activePageIndex - 1)"
+          >
+            <Icon name="chevron-left" :size="15" />
+          </button>
+          <button
+            v-for="(page, pIdx) in pages"
+            :key="buildPageKey(page, pIdx)"
+            type="button"
+            class="ink-canvas-pager-dot"
+            :class="{ active: activePageIndex === pIdx }"
+            :aria-label="`第 ${pIdx + 1} 页 ${page.name}`"
+            :aria-current="activePageIndex === pIdx ? 'page' : undefined"
+            @click="switchPage(pIdx)"
+          >
+            {{ pIdx + 1 }}
+          </button>
+          <button
+            type="button"
+            class="ink-canvas-pager-arrow"
+            :disabled="activePageIndex >= pages.length - 1"
+            aria-label="下一页"
+            @click="switchPage(activePageIndex + 1)"
+          >
+            <Icon name="chevron-right" :size="15" />
+          </button>
+        </div>
       </main>
     </div>
+
+    <Dialog v-model:open="manualPasteOpen">
+      <DialogContent class="sm:max-w-lg">
+        <div class="space-y-1.5">
+          <h3 class="text-base font-semibold text-foreground">粘贴表单数据</h3>
+          <p class="text-sm text-muted-foreground">
+            浏览器无法直接读取剪贴板时，可在下方手动粘贴。每行一个字段，格式为「字段名: 内容」。
+          </p>
+        </div>
+        <textarea
+          v-model="manualPasteText"
+          rows="8"
+          class="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-sm leading-relaxed outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          placeholder="姓名: 张三&#10;手机号: 13800138000"
+          aria-label="表单数据内容"
+        ></textarea>
+        <div class="flex justify-end gap-2">
+          <Button variant="outline" size="sm" @click="manualPasteOpen = false">取消</Button>
+          <Button size="sm" @click="confirmManualPaste">填充表单</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
 
     <Teleport to="body">
       <Transition name="fade">
@@ -198,7 +330,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount, reactive, ref, computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '@/api'
 import {
@@ -219,6 +351,15 @@ import {
 } from '@/engine/canvasRenderer'
 import { escapeCSSString } from '@/utils/css'
 import { buildRecordDownloadName } from '@/utils/download'
+import { pasteFormText } from '@/utils/formPaste'
+import {
+  buildPageKey,
+  controlsForPage,
+  normalizeTemplatePages,
+  pageIndexForControl,
+  type ResolvedTemplatePage,
+} from '@/utils/templatePages'
+import { buildImagesBundle, triggerBlobDownload } from '@/utils/recordDownloads'
 import { showToast } from '@/composables/useToast'
 import type { Control as TemplateControl, Rule as TemplateRule } from '@/types'
 import Icon from '@/components/Icon.vue'
@@ -230,6 +371,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 
 const route = useRoute()
@@ -251,10 +393,13 @@ const templateTitle = ref('')
 interface FormControl extends RenderControl {
   label: string
   required?: boolean
+  pageId?: number
   validation?: ControlView['validation']
 }
 
 const controls = ref<FormControl[]>([])
+const pages = ref<ResolvedTemplatePage[]>([])
+const activePageIndex = ref(0)
 const rules = ref<EngineRule[]>([])
 const values = reactive<Record<string, any>>({})
 const errors = reactive<Record<string, string>>({})
@@ -265,13 +410,20 @@ const previewCanvas = ref<HTMLCanvasElement | null>(null)
 const scrollContainer = ref<HTMLDivElement | null>(null)
 const generating = ref(false)
 const templateReady = ref(false)
+const manualPasteOpen = ref(false)
+const manualPasteText = ref('')
 const zoomLevel = ref(1)
 const canvasWidth = ref(800)
 const canvasHeight = ref(1000)
 const displayWidth = computed(() => Math.round(canvasWidth.value * zoomLevel.value))
 const displayHeight = computed(() => Math.round(canvasHeight.value * zoomLevel.value))
-const bgImg = new Image()
+const activePage = computed(() => pages.value[activePageIndex.value] || pages.value[0])
+const controlsByPage = computed(() =>
+  pages.value.map((_, idx) => controlsForPage(controls.value, pages.value, idx)),
+)
 const loadedFontStyleIds: string[] = []
+let currentBgImg: HTMLImageElement | null = null
+let bgLoadToken = 0
 
 const ctx: RuleEngineContext = {
   getValue: (id) => values[id],
@@ -292,6 +444,18 @@ const ctx: RuleEngineContext = {
 
 function isDisabled(id: string) { return disabled.value.has(id) }
 function getGroupDisplay(id: string) { return ctx.getGroupDisplay(id) }
+
+function pageStats(pageIndex: number) {
+  const list = controlsByPage.value[pageIndex] || []
+  let filled = 0
+  for (const ctrl of list) {
+    if (ctx.getGroupDisplay(ctrl.id) === 'none') continue
+    const val = values[ctrl.id]
+    const isFilled = ctrl.type === 'checkbox' ? val === true : val !== undefined && val !== null && String(val).trim() !== ''
+    if (isFilled) filled++
+  }
+  return { filled, total: list.length }
+}
 
 async function loadFontsForPreview() {
   try {
@@ -318,26 +482,65 @@ async function loadFontsForPreview() {
   }
 }
 
+function loadImage(url: string): Promise<HTMLImageElement | null> {
+  if (!url) return Promise.resolve(null)
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    img.onload = () => resolve(img)
+    img.onerror = () => resolve(null)
+    img.src = url
+  })
+}
+
+function paintBackground(page: ResolvedTemplatePage, img: HTMLImageElement | null) {
+  if (!bgCanvas.value || !previewCanvas.value) return
+  const bg = bgCanvas.value
+  const fg = previewCanvas.value
+  bg.width = canvasWidth.value
+  bg.height = canvasHeight.value
+  fg.width = canvasWidth.value
+  fg.height = canvasHeight.value
+  const bgCtx = bg.getContext('2d')
+  if (bgCtx) renderBgCache(bgCtx, bg.width, bg.height, img)
+}
+
+async function loadPage(pageIndex: number) {
+  const page = pages.value[pageIndex] || pages.value[0]
+  if (!page) return
+  const token = ++bgLoadToken
+  canvasWidth.value = page.width || 800
+  canvasHeight.value = page.height || 1000
+  const img = await loadImage(page.bgImageUrl)
+  if (token !== bgLoadToken) return
+  currentBgImg = img
+  if (!img && page.bgImageUrl) console.warn('背景图加载失败，使用空白背景')
+  paintBackground(page, currentBgImg)
+}
+
+async function switchPage(index: number) {
+  if (index < 0 || index >= pages.value.length) return
+  if (index === activePageIndex.value && templateReady.value) return
+  activePageIndex.value = index
+  await loadPage(index)
+  renderPreview()
+  if (scrollContainer.value) {
+    scrollContainer.value.scrollTop = 0
+    scrollContainer.value.scrollLeft = 0
+  }
+}
+
 async function init() {
   if (!templateId) {
     showToast('错误：未检测到模板ID，请返回重试', 'error')
     router.push('/')
     return
   }
-  await loadFontsForPreview()
   try {
     const tmpl = await api.getTemplate(parseInt(templateId))
     templateName.value = tmpl.name || '未命名协议'
     templateTitle.value = tmpl.name
-
-    const canvas = previewCanvas.value!
-    const bg = bgCanvas.value!
-    canvasWidth.value = tmpl.width || 800
-    canvasHeight.value = tmpl.height || 1000
-    canvas.width = canvasWidth.value
-    canvas.height = canvasHeight.value
-    bg.width = canvas.width
-    bg.height = canvas.height
+    pages.value = normalizeTemplatePages(tmpl)
 
     rules.value = (tmpl.rules || []).map((r: TemplateRule) => ({
       id: r.id,
@@ -363,52 +566,40 @@ async function init() {
       },
     })) as EngineRule[]
 
-    controls.value = (tmpl.controls || []).map((c: TemplateControl) => ({
-      id: c.id,
-      type: c.type,
-      x: c.x,
-      y: c.y,
-      width: c.width,
-      height: c.height,
-      fontSize: c.fontSize,
-      fontFamily: c.fontFamily,
-      label: c.label,
-      required: false,
-    })) as FormControl[]
+    controls.value = (tmpl.controls || []).map((c: TemplateControl) => {
+      const pageIdx = pageIndexForControl(c, pages.value)
+      return {
+        id: c.id,
+        type: c.type,
+        x: c.x,
+        y: c.y,
+        width: c.width,
+        height: c.height,
+        fontSize: c.fontSize,
+        fontFamily: c.fontFamily,
+        label: c.label,
+        required: false,
+        pageId: pages.value[pageIdx]?.id ?? c.pageId,
+      }
+    }) as FormControl[]
 
     mergeRulesToControls(controls.value, rules.value)
-
-    bgImg.crossOrigin = 'anonymous'
-    bgImg.src = tmpl.bg_image_url
-
-    bgImg.onload = onBgLoaded
-    bgImg.onerror = () => {
-      console.warn('背景图加载失败，使用空白背景')
-      onBgLoaded()
-    }
+    await loadFontsForPreview()
+    await buildForm()
+    applyInitialDefaults(ctx, rules.value)
+    controls.value.forEach(c => {
+      applyAllRules(ctx, rules.value, c.id)
+      errors[c.id] = ''
+    })
+    templateReady.value = true
+    activePageIndex.value = 0
+    await loadPage(0)
+    renderPreview()
+    fitToWidth()
   } catch (err) {
     showToast('模板加载失败，请检查后端连接: ' + (err as Error).message, 'error')
     router.push('/')
   }
-}
-
-function onBgLoaded() {
-  if (!bgCanvas.value || !previewCanvas.value) return
-  const bg = bgCanvas.value
-  const fg = previewCanvas.value
-  bg.width = fg.width
-  bg.height = fg.height
-  const bgCtx = bg.getContext('2d')
-  if (bgCtx) renderBgCache(bgCtx, bg.width, bg.height, bgImg)
-  buildForm()
-  applyInitialDefaults(ctx, rules.value)
-  controls.value.forEach(c => {
-    applyAllRules(ctx, rules.value, c.id)
-    errors[c.id] = validateField(c, values[c.id]).join('；')
-  })
-  templateReady.value = true
-  renderPreview()
-  fitToWidth()
 }
 
 async function buildForm() {
@@ -458,46 +649,48 @@ function onCheck(ctrl: FormControl, checked: boolean | 'indeterminate') {
   scheduleRender()
 }
 
+function applyPastedText(text: string): boolean {
+  if (!text.trim()) {
+    showToast('剪贴板为空', 'error')
+    return false
+  }
+  const result = pasteFormText(text, controls.value, ctx, rules.value)
+  if (result.filled === 0) {
+    showToast('未匹配到任何字段，请检查格式（字段名: 内容）', 'error')
+    return false
+  }
+  controls.value.forEach((ctrl) => {
+    const errs = validateField(ctrl, values[ctrl.id])
+    errors[ctrl.id] = errs.join('；')
+  })
+  scheduleRender()
+  showToast(`已填充 ${result.filled} 个字段`, 'success')
+  return true
+}
+
 async function pasteFields() {
+  if (!templateReady.value) return
   try {
+    if (!navigator.clipboard?.readText) {
+      throw new Error('clipboard unavailable')
+    }
     const text = await navigator.clipboard.readText()
     if (!text) {
       showToast('剪贴板为空', 'error')
       return
     }
-    let filled = 0
-    const lines = text.split('\n')
-    for (const line of lines) {
-      const trimmed = line.trim()
-      if (!trimmed) continue
-      const colonIdx = trimmed.indexOf(':')
-      if (colonIdx === -1) continue
-      const label = trimmed.slice(0, colonIdx).trim()
-      const val = trimmed.slice(colonIdx + 1).trim()
-      const ctrl = controls.value.find(c => c.label === label || c.id === label)
-      if (ctrl) {
-        if (ctrl.type === 'checkbox') {
-          const checked = val === 'true' || val === '勾选' || val === '1'
-          values[ctrl.id] = checked
-        } else {
-          values[ctrl.id] = val
-        }
-        filled++
-      }
-    }
-    if (filled > 0) {
-      showToast(`已填充 ${filled} 个字段`, 'success')
-      controls.value.forEach(c => {
-        const errs = validateField(c, values[c.id])
-        errors[c.id] = errs.join('；')
-      })
-      applyAllRules(ctx, rules.value, '')
-      scheduleRender()
-    } else {
-      showToast('未匹配到任何字段，请检查格式', 'error')
-    }
-  } catch {
-    showToast('无法读取剪贴板', 'error')
+    applyPastedText(text)
+  } catch (err) {
+    console.warn('读取剪贴板失败，改为手动粘贴', err)
+    manualPasteText.value = ''
+    manualPasteOpen.value = true
+  }
+}
+
+function confirmManualPaste() {
+  if (applyPastedText(manualPasteText.value)) {
+    manualPasteOpen.value = false
+    manualPasteText.value = ''
   }
 }
 
@@ -507,7 +700,8 @@ function renderPreview() {
   const ctx2d = canvas.getContext('2d')
   if (!ctx2d) return
   ctx2d.clearRect(0, 0, canvas.width, canvas.height)
-  controls.value.forEach(ctrl => {
+  const pageControls = controlsForPage(controls.value, pages.value, activePageIndex.value)
+  pageControls.forEach(ctrl => {
     if (ctx.getGroupDisplay(ctrl.id) === 'none') return
     const value = values[ctrl.id]
     if (ctrl.type === 'textbox' && value && String(value).trim() !== '') {
@@ -538,7 +732,25 @@ function zoomIn() {
 }
 
 function zoomOut() {
-  zoomLevel.value = Math.max(zoomLevel.value - 0.1, 0.2)
+  zoomLevel.value = Math.max(zoomLevel.value - 0.2, 0.2)
+}
+
+function isControlInvalid(ctrl: FormControl): boolean {
+  const value = values[ctrl.id]
+  const isVisible = ctx.getGroupDisplay(ctrl.id) !== 'none'
+  if (!isVisible) return false
+  if (ctrl.required) {
+    const isEmpty =
+      value === undefined ||
+      value === null ||
+      value === '' ||
+      (ctrl.type === 'checkbox' && value !== true)
+    if (isEmpty) return true
+  }
+  if (ctrl.type === 'textbox' && value && String(value).trim() !== '') {
+    return validateField(ctrl, value).length > 0
+  }
+  return false
 }
 
 function validateAll(): { ok: boolean; missingRequired: boolean; validationErrors: string[] } {
@@ -565,23 +777,51 @@ function validateAll(): { ok: boolean; missingRequired: boolean; validationError
   return { ok: !missingRequired && validationErrors.length === 0, missingRequired, validationErrors }
 }
 
-function validateAndCollectFields(): { fields: Record<string, any>; textLayerDataURL: string } | null {
+function firstInvalidPageIndex(): number {
+  for (let pIdx = 0; pIdx < pages.value.length; pIdx++) {
+    const list = controlsForPage(controls.value, pages.value, pIdx)
+    if (list.some(isControlInvalid)) return pIdx
+  }
+  return activePageIndex.value
+}
+
+function validateAndCollectFields(): {
+  fields: Record<string, any>
+  textLayerDataURL: string
+  pageTextLayers: Record<string, string>
+} | null {
   const { ok, missingRequired, validationErrors } = validateAll()
   if (!ok) {
+    for (const ctrl of controls.value) {
+      const visible = ctx.getGroupDisplay(ctrl.id) !== 'none'
+      errors[ctrl.id] = visible ? validateField(ctrl, values[ctrl.id]).join('；') : ''
+    }
+    const invalidPage = firstInvalidPageIndex()
+    if (invalidPage !== activePageIndex.value) {
+      void switchPage(invalidPage)
+    }
     if (missingRequired) {
-      showToast('请填写所有必填项后再提交！', 'error')
+      showToast(`请填写所有必填项后再提交！已定位到第 ${invalidPage + 1} 页`, 'error')
     } else {
       showToast('存在格式错误：\n' + validationErrors.join('\n'), 'error')
     }
     return null
   }
 
-  const textLayerDataURL = generateTextLayerDataURL({
-    width: previewCanvas.value!.width,
-    height: previewCanvas.value!.height,
-    controls: controls.value,
-    getValue: (id) => values[id],
-    isVisible: (id) => ctx.getGroupDisplay(id) !== 'none',
+  const pageTextLayers: Record<string, string> = {}
+  let firstLayer = ''
+  pages.value.forEach((page, pIdx) => {
+    const pageControls = controlsForPage(controls.value, pages.value, pIdx)
+    const layer = generateTextLayerDataURL({
+      width: page.width,
+      height: page.height,
+      controls: pageControls,
+      getValue: (id) => values[id],
+      isVisible: (id) => ctx.getGroupDisplay(id) !== 'none',
+    })
+    const key = buildPageKey(page, pIdx)
+    pageTextLayers[key] = layer
+    if (pIdx === 0) firstLayer = layer
   })
 
   const fields: Record<string, any> = {}
@@ -589,7 +829,7 @@ function validateAndCollectFields(): { fields: Record<string, any>; textLayerDat
     fields[ctrl.id] = values[ctrl.id]
   }
 
-  return { fields, textLayerDataURL }
+  return { fields, textLayerDataURL: firstLayer, pageTextLayers }
 }
 
 async function saveFields() {
@@ -602,6 +842,7 @@ async function saveFields() {
     const res = await api.signTemplate(parseInt(templateId), {
       fields: data.fields,
       text_layer_data_url: data.textLayerDataURL,
+      page_text_layers: data.pageTextLayers,
       record_id: currentRecordId.value,
     })
     rememberRecord(res.record_id)
@@ -623,18 +864,29 @@ async function generateAndDownload() {
     const res = await api.signTemplate(parseInt(templateId), {
       fields: data.fields,
       text_layer_data_url: data.textLayerDataURL,
+      page_text_layers: data.pageTextLayers,
       record_id: currentRecordId.value,
     })
     rememberRecord(res.record_id)
-    const link = document.createElement('a')
-    link.href = res.image_url!
-    link.download = buildRecordDownloadName(
+    const urls = res.image_urls?.length ? res.image_urls : (res.image_url ? [res.image_url] : [])
+    const pngName = buildRecordDownloadName(
       templateTitle.value || 'protocol',
       new Date(),
       res.record_id ?? currentRecordId.value,
     )
-    link.click()
-    showToast('签署图片已生成并下载', 'success')
+    if (urls.length > 1) {
+      const bundle = await buildImagesBundle(urls, pngName)
+      triggerBlobDownload(bundle.blob, bundle.filename)
+      showToast(`签署文件已生成，共 ${urls.length} 页已打包下载`, 'success')
+    } else if (urls.length === 1) {
+      const link = document.createElement('a')
+      link.href = urls[0]
+      link.download = pngName
+      link.click()
+      showToast('签署图片已生成并下载', 'success')
+    } else {
+      showToast('未返回签署文件地址', 'error')
+    }
   } catch (err) {
     showToast((err as Error).message, 'error')
   } finally {
@@ -647,9 +899,8 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   if (_rafId) cancelAnimationFrame(_rafId)
-  bgImg.onload = null
-  bgImg.onerror = null
-  bgImg.src = ''
+  bgLoadToken++
+  currentBgImg = null
   loadedFontStyleIds.forEach(id => {
     document.getElementById(id)?.remove()
   })

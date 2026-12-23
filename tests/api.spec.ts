@@ -199,4 +199,93 @@ describe('api 规则格式（对接 Go 后端嵌套 config）', () => {
     expect(sentRule.targets).toBeUndefined()
     expect(sentRule.defaultTarget).toBeUndefined()
   })
+
+  it('getTemplate 映射多页 pages 与控件 page_id', async () => {
+    globalThis.fetch = vi.fn(async () =>
+      new Response(JSON.stringify({
+        code: 0,
+        message: '',
+        data: {
+          ...goBackendTemplate,
+          bg_image: 'bg_images/1/pages/page_1.png',
+          pages: [
+            { id: 11, page_index: 0, name: '首页', bg_image: 'bg_images/1/pages/page_1.png', width: 800, height: 1000 },
+            { id: 12, page_index: 1, name: '附页', bg_image: 'bg_images/1/pages/page_2.png', width: 800, height: 1000 },
+          ],
+          controls: [
+            { ...goBackendTemplate.controls[0], page_id: 11 },
+            { ...goBackendTemplate.controls[1], page_id: 12 },
+          ],
+        },
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+    ) as any
+
+    const tmpl = await api.getTemplate(1)
+    expect(tmpl.pages).toHaveLength(2)
+    expect(tmpl.pages![0].bg_image_url).toBe('/static/bg_images/1/pages/page_1.png')
+    expect(tmpl.pages![1].name).toBe('附页')
+    expect(tmpl.controls[0].pageId).toBe(11)
+    expect(tmpl.controls[1].pageId).toBe(12)
+  })
+
+  it('updateTemplate 提交 pages 与 page_id，signTemplate 提交 page_text_layers', async () => {
+    let updateBody: any = null
+    let signBody: any = null
+    globalThis.fetch = vi.fn(async (input: any, init?: any) => {
+      const url = typeof input === 'string' ? input : input.url
+      const body = JSON.parse(init?.body || '{}')
+      if (url.includes('/api/templates/1') && init?.method === 'PUT') updateBody = body
+      if (url.includes('/api/templates/1/sign')) signBody = body
+      return new Response(JSON.stringify({
+        code: 0,
+        message: '',
+        data: url.includes('/sign') ? { record_id: 3, image_url: '/static/output/a.png', image_urls: ['/static/output/a.png'] } : null,
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    }) as any
+
+    await api.updateTemplate(1, {
+      pages: [
+        { id: 11, page_index: 0, name: '首页', bg_image_url: '/static/bg_images/1/pages/page_1.png', width: 800, height: 1000 },
+        { id: 12, page_index: 1, name: '附页', bg_image_url: '/static/bg_images/1/pages/page_2.png', width: 800, height: 1000 },
+      ],
+      controls: [
+        { id: 'a', label: '姓名', type: 'textbox', x: 0, y: 0, width: 100, height: 30, pageId: 12 },
+      ],
+    })
+    expect(updateBody.pages).toHaveLength(2)
+    expect(updateBody.pages[1].bg_image).toBe('bg_images/1/pages/page_2.png')
+    expect(updateBody.controls[0].page_id).toBe(12)
+
+    await api.signTemplate(1, {
+      fields: { a: '张三' },
+      page_text_layers: { '11': 'data:image/png;base64,AA', '12': 'data:image/png;base64,BB' },
+    })
+    expect(signBody.page_text_layers).toEqual({ '11': 'data:image/png;base64,AA', '12': 'data:image/png;base64,BB' })
+  })
+
+  it('记录映射 image_urls 并对旧记录回退为单张', async () => {
+    globalThis.fetch = vi.fn(async (input: any) => {
+      const url = typeof input === 'string' ? input : input.url
+      const items = url.includes('/records/2')
+        ? {
+            id: 2, template_id: 1, template_name: 'T', fields_data: '{}',
+            image_url: '/static/output/old.png', ip: '', created_at: '2026-01-01T00:00:00Z',
+          }
+        : {
+            id: 1, template_id: 1, template_name: 'T', fields_data: '{}',
+            image_url: '/static/output/p1.png',
+            image_urls: ['/static/output/p1.png', '/static/output/p2.png'],
+            ip: '', created_at: '2026-01-01T00:00:00Z',
+          }
+      return new Response(JSON.stringify({
+        code: 0, message: '',
+        data: url.includes('/records/2') ? items : { items: [items], total: 1, page: 1, page_size: 20 },
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    }) as any
+
+    const page = await api.listRecords()
+    expect(page.items[0].image_urls).toEqual(['/static/output/p1.png', '/static/output/p2.png'])
+    const old = await api.getRecord(2)
+    expect(old.image_urls).toEqual(['/static/output/old.png'])
+  })
 })

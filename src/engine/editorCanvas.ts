@@ -1,7 +1,8 @@
 import { fabric } from 'fabric'
 
-const VIBRANT_RED = '#ff0000'
-const SOFT_RED = 'rgba(255, 0, 0, 0.15)'
+const CONTROL_STROKE = '#2c5f2d'
+const CONTROL_FILL = 'rgba(44, 95, 45, 0.10)'
+const ERROR_STROKE = '#ff0000'
 
 export interface EditorControlObject extends fabric.Object {
   id?: string
@@ -234,9 +235,9 @@ export function addTextControl(
     customType: 'textbox',
     width: 180,
     fontSize: 22,
-    backgroundColor: SOFT_RED,
+    backgroundColor: CONTROL_FILL,
     fill: '#000',
-    stroke: VIBRANT_RED,
+    stroke: CONTROL_STROKE,
     strokeWidth: 1,
     hasBorders: true,
     fontFamily: defaultFont,
@@ -254,7 +255,7 @@ export function addCheckboxControl(canvas: fabric.Canvas, x?: number, y?: number
     width: 35,
     height: 35,
     fill: 'transparent',
-    stroke: VIBRANT_RED,
+    stroke: CONTROL_STROKE,
     strokeWidth: 3,
     originX: 'center',
     originY: 'center',
@@ -288,18 +289,18 @@ export function validateEditorText(obj: fabric.Object): string | null {
   const ctrl = obj as unknown as EditorControlObject
   const text = ctrl.text || ''
   if (ctrl.minLength && text.length < ctrl.minLength) {
-    obj.set('stroke', '#ff0000')
+    obj.set('stroke', ERROR_STROKE)
     return `文本长度不能小于${ctrl.minLength}`
   }
   if (ctrl.maxLength && text.length > ctrl.maxLength) {
-    obj.set('stroke', '#ff0000')
+    obj.set('stroke', ERROR_STROKE)
     return `文本长度不能大于${ctrl.maxLength}`
   }
   if (ctrl.pattern && !new RegExp(ctrl.pattern).test(text)) {
-    obj.set('stroke', '#ff0000')
+    obj.set('stroke', ERROR_STROKE)
     return '格式不正确'
   }
-  obj.set('stroke', VIBRANT_RED)
+  obj.set('stroke', CONTROL_STROKE)
   return null
 }
 
@@ -352,7 +353,7 @@ export function applyRulesToControls(canvas: fabric.Canvas, rules: any[]): void 
   canvas.renderAll()
 }
 
-export function getControlsFromCanvas(canvas: fabric.Canvas): any[] {
+export function getControlsFromCanvas(canvas: fabric.Canvas, pageId?: number): any[] {
   return canvas
     .getObjects()
     .filter(o => (o as unknown as EditorControlObject).id && (o as unknown as EditorControlObject).id !== 'guide')
@@ -369,6 +370,7 @@ export function getControlsFromCanvas(canvas: fabric.Canvas): any[] {
         fontSize: ctrl.fontSize,
         fontFamily: ctrl.fontFamily,
         defaultText: ctrl.customType === 'textbox' ? ctrl.previewText || '' : undefined,
+        ...(pageId !== undefined ? { pageId } : {}),
       }
     })
 }
@@ -386,8 +388,8 @@ export function applyControlsToCanvas(canvas: fabric.Canvas, controls: any[]): v
         width: ctrl.width,
         fontSize: ctrl.fontSize,
         fontFamily: ctrl.fontFamily,
-        backgroundColor: SOFT_RED,
-        stroke: VIBRANT_RED,
+        backgroundColor: CONTROL_FILL,
+        stroke: CONTROL_STROKE,
         strokeWidth: 1,
       } as FabricObjectOptions) as EditorControlObject
       obj.previewText = ctrl.defaultText || ''
@@ -396,7 +398,7 @@ export function applyControlsToCanvas(canvas: fabric.Canvas, controls: any[]): v
         width: ctrl.width,
         height: ctrl.height,
         fill: 'transparent',
-        stroke: VIBRANT_RED,
+        stroke: CONTROL_STROKE,
         strokeWidth: 3,
         originX: 'center',
         originY: 'center',
