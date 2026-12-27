@@ -169,8 +169,6 @@ export function generateTextLayerDataURL(params: {
   offCtx.clearRect(0, 0, offCanvas.width, offCanvas.height)
   offCtx.globalCompositeOperation = 'source-over'
 
-  drawPaperTexture(offCtx, offCanvas.width, offCanvas.height)
-
   controls.forEach(ctrl => {
     if (!isVisible(ctrl.id)) return
 

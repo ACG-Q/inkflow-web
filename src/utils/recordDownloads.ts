@@ -141,20 +141,19 @@ export async function buildImagesBundle(
     if (!res || !res.ok) throw new Error('下载图片失败')
     return { blob: await res.blob(), filename: pngName, multi: false }
   }
-  const entries: ZipEntryInput[] = []
-  for (let i = 0; i < urls.length; i++) {
-    const res = await fetchImpl(urls[i])
+  const responses = await Promise.all(urls.map(async (url, i) => {
+    const res = await fetchImpl(url)
     if (!res.ok) throw new Error(`下载第 ${i + 1} 页失败`)
-    entries.push({
-      name: pageZipEntryName(pngName, i),
-      data: new Uint8Array(await res.arrayBuffer()),
-    })
-  }
+    return res
+  }))
+  const buffers = await Promise.all(responses.map(res => res.arrayBuffer()))
+  const entries: ZipEntryInput[] = buffers.map((buffer, i) => ({
+    name: pageZipEntryName(pngName, i),
+    data: new Uint8Array(buffer),
+  }))
   const bytes = createZipBytes(entries)
-  const copy = new Uint8Array(bytes.length)
-  copy.set(bytes)
   return {
-    blob: new Blob([copy], { type: 'application/zip' }),
+    blob: new Blob([bytes.buffer as ArrayBuffer], { type: 'application/zip' }),
     filename: zipDownloadName(pngName),
     multi: true,
   }

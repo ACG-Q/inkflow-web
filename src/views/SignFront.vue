@@ -951,6 +951,7 @@ async function generateAndDownload() {
       text_layer_data_url: data.textLayerDataURL,
       page_text_layers: data.pageTextLayers,
       record_id: currentRecordId.value,
+      paper_texture: true,
     })
     rememberRecord(res.record_id)
     const urls = res.image_urls?.length ? res.image_urls : (res.image_url ? [res.image_url] : [])

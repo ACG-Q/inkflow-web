@@ -55,4 +55,25 @@ describe('签署记录多页下载', () => {
     expect(text).toContain('协议_1_p1.png')
     expect(text).toContain('协议_1_p2.png')
   })
+
+  it('多页下载并行发起所有图片请求', async () => {
+    const resolvers: Array<() => void> = []
+    const fetchMock = vi.fn(() => new Promise<Response>((resolve) => {
+      resolvers.push(() => resolve(new Response(new Uint8Array([1, 2, 3]), { status: 200 })))
+    })) as any
+
+    const pending = buildImagesBundle(
+      ['/static/output/a.png', '/static/output/b.png', '/static/output/c.png'],
+      '协议_1.png',
+      fetchMock,
+    )
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    resolvers.forEach(resolve => resolve())
+    const bundle = await pending
+    expect(bundle.multi).toBe(true)
+    const text = new TextDecoder().decode(new Uint8Array(await bundle.blob.arrayBuffer()))
+    expect(text).toContain('协议_1_p1.png')
+    expect(text).toContain('协议_1_p3.png')
+  })
 })
