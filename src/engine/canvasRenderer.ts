@@ -9,41 +9,6 @@ export interface RenderControl {
   fontFamily?: string
 }
 
-let _paperTextureCache: HTMLCanvasElement | null = null
-
-function getPaperTexture(width: number, height: number): HTMLCanvasElement {
-  if (_paperTextureCache && _paperTextureCache.width === width && _paperTextureCache.height === height) {
-    return _paperTextureCache
-  }
-  const c = document.createElement('canvas')
-  c.width = width
-  c.height = height
-  const ctx = c.getContext('2d')!
-  ctx.fillStyle = 'rgba(248, 245, 230, 0.12)'
-  ctx.fillRect(0, 0, width, height)
-  for (let i = 0; i < 200; i++) {
-    ctx.beginPath()
-    ctx.moveTo(Math.random() * width, Math.random() * height)
-    ctx.lineTo(Math.random() * width, Math.random() * height)
-    ctx.strokeStyle = `rgba(100, 80, 50, ${Math.random() * 0.08})`
-    ctx.lineWidth = 0.5 + Math.random() * 1
-    ctx.stroke()
-  }
-  for (let i = 0; i < 800; i++) {
-    ctx.fillStyle = `rgba(80, 60, 40, ${Math.random() * 0.1})`
-    ctx.fillRect(Math.random() * width, Math.random() * height, 1, 1)
-  }
-  _paperTextureCache = c
-  return c
-}
-
-function drawPaperTexture(ctx: CanvasRenderingContext2D, width: number, height: number): void {
-  ctx.save()
-  ctx.globalCompositeOperation = 'source-over'
-  ctx.drawImage(getPaperTexture(width, height), 0, 0)
-  ctx.restore()
-}
-
 export function drawTextOnContext(ctx: CanvasRenderingContext2D, text: string, ctrl: RenderControl): void {
   ctx.save()
   const fontSize = ctrl.fontSize ?? 28
@@ -145,12 +110,15 @@ export function renderBgCache(
   width: number,
   height: number,
   bgImg: HTMLImageElement | null,
+  textureImg: HTMLImageElement | null,
 ): void {
   ctx.clearRect(0, 0, width, height)
   if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
     ctx.drawImage(bgImg, 0, 0, width, height)
   }
-  drawPaperTexture(ctx, width, height)
+  if (textureImg && textureImg.complete && textureImg.naturalWidth > 0) {
+    ctx.drawImage(textureImg, 0, 0, width, height)
+  }
 }
 
 export function generateTextLayerDataURL(params: {

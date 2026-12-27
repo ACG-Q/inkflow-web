@@ -80,6 +80,10 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   return body.data
 }
 
+export function paperTextureUrl(width: number, height: number): string {
+  return `${BASE}/paper-texture?w=${Math.round(width)}&h=${Math.round(height)}&v=1`
+}
+
 const stripStatic = (url: string) => url.replace(/^\/static\//, '')
 const bgToUrl = (bg: string) => (bg ? `/static/${stripStatic(bg)}` : '')
 

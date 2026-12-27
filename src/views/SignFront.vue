@@ -319,7 +319,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api } from '@/api'
+import { api, paperTextureUrl } from '@/api'
 import {
   mergeRulesToControls,
   applyAllRules,
@@ -483,7 +483,22 @@ function loadImage(url: string): Promise<HTMLImageElement | null> {
   })
 }
 
-function paintBackground(page: ResolvedTemplatePage, img: HTMLImageElement | null) {
+const textureImageCache = new Map<string, Promise<HTMLImageElement | null>>()
+
+function loadPaperTexture(width: number, height: number): Promise<HTMLImageElement | null> {
+  const key = `${width}x${height}`
+  const cached = textureImageCache.get(key)
+  if (cached) return cached
+  const pending = loadImage(paperTextureUrl(width, height))
+  textureImageCache.set(key, pending)
+  return pending
+}
+
+function paintBackground(
+  page: ResolvedTemplatePage,
+  img: HTMLImageElement | null,
+  textureImg: HTMLImageElement | null,
+) {
   if (!bgCanvas.value || !previewCanvas.value) return
   const bg = bgCanvas.value
   const fg = previewCanvas.value
@@ -492,20 +507,25 @@ function paintBackground(page: ResolvedTemplatePage, img: HTMLImageElement | nul
   fg.width = canvasWidth.value
   fg.height = canvasHeight.value
   const bgCtx = bg.getContext('2d')
-  if (bgCtx) renderBgCache(bgCtx, bg.width, bg.height, img)
+  if (bgCtx) renderBgCache(bgCtx, bg.width, bg.height, img, textureImg)
 }
 
 async function loadPage(pageIndex: number) {
   const page = pages.value[pageIndex] || pages.value[0]
   if (!page) return
   const token = ++bgLoadToken
-  canvasWidth.value = page.width || 800
-  canvasHeight.value = page.height || 1000
-  const img = await loadImage(page.bgImageUrl)
+  const width = page.width || 800
+  const height = page.height || 1000
+  canvasWidth.value = width
+  canvasHeight.value = height
+  const [img, textureImg] = await Promise.all([
+    loadImage(page.bgImageUrl),
+    loadPaperTexture(width, height),
+  ])
   if (token !== bgLoadToken) return
   currentBgImg = img
   if (!img && page.bgImageUrl) console.warn('背景图加载失败，使用空白背景')
-  paintBackground(page, currentBgImg)
+  paintBackground(page, currentBgImg, textureImg)
 }
 
 async function switchPage(index: number) {
