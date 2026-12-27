@@ -33,6 +33,7 @@
           variant="outline"
           size="sm"
           class="gap-1.5"
+          aria-label="保存"
           :disabled="generating || !templateReady"
           @click="saveFields"
         >
@@ -44,46 +45,20 @@
             </span>
           </InkTooltip>
         </Button>
-        <div class="inline-flex">
-          <Button
-            size="sm"
-            class="rounded-r-none border-r-0"
-            :disabled="generating || !templateReady"
-            aria-label="保存并下载签署文件"
-            @click="generateAndDownload"
-          >
-            <InkTooltip :text="pages.length > 1 ? '保存并打包下载全部页面图片' : '保存并生成签署图片下载'">
-              <span class="inline-flex items-center gap-1.5">
-                <Icon name="download" :size="14" />
-                <span class="hide-sm">保存并下载</span>
-                <span class="ink-sm-only">签署</span>
-              </span>
-            </InkTooltip>
-          </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger as-child>
-              <Button
-                size="sm"
-                class="rounded-l-none border-l border-white/25 px-2.5"
-                :disabled="generating || !templateReady"
-                aria-label="更多保存选项"
-              >
-                <Icon name="chevron-down" :size="13" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" class="w-44">
-              <DropdownMenuItem :disabled="generating" @click="saveFields">
-                <Icon name="save" :size="14" />
-                <span>保存</span>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem :disabled="generating" @click="generateAndDownload">
-                <Icon name="download" :size="14" />
-                <span>保存并下载</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+        <Button
+          size="sm"
+          :disabled="generating || !templateReady"
+          aria-label="保存并下载签署文件"
+          @click="generateAndDownload"
+        >
+          <InkTooltip :text="pages.length > 1 ? '保存并打包下载全部页面图片' : '保存并生成签署图片下载'">
+            <span class="inline-flex items-center gap-1.5">
+              <Icon name="download" :size="14" />
+              <span class="hide-sm">保存并下载</span>
+              <span class="ink-sm-only">签署</span>
+            </span>
+          </InkTooltip>
+        </Button>
       </div>
     </header>
 
@@ -237,7 +212,16 @@
             </button>
           </div>
         </div>
-        <div ref="scrollContainer" class="ink-canvas-scroll">
+        <div
+          ref="scrollContainer"
+          class="ink-canvas-scroll"
+          :class="{ 'is-dragging': panning }"
+          @pointerdown="onPanStart"
+          @pointermove="onPanMove"
+          @pointerup="onPanEnd"
+          @pointercancel="onPanEnd"
+          @dragstart.prevent
+        >
           <div
             class="ink-canvas-paper"
             :style="{ width: displayWidth + 'px', height: displayHeight + 'px' }"
@@ -323,8 +307,8 @@
             </div>
           </div>
           <div class="text-center">
-            <p class="text-sm font-medium text-white">正在生成签署文件</p>
-            <p class="mt-1 text-xs text-white/60">请稍候，正在处理您的文档...</p>
+            <p class="text-sm font-medium text-white">{{ generatingMode === 'save' ? '正在保存表单' : '正在生成签署文件' }}</p>
+            <p class="mt-1 text-xs text-white/60">{{ generatingMode === 'save' ? '请稍候，正在保存填写内容...' : '请稍候，正在处理您的文档...' }}</p>
           </div>
         </div>
       </Transition>
@@ -333,7 +317,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '@/api'
 import {
@@ -375,7 +359,6 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 
 const route = useRoute()
 const router = useRouter()
@@ -412,11 +395,14 @@ const bgCanvas = ref<HTMLCanvasElement | null>(null)
 const previewCanvas = ref<HTMLCanvasElement | null>(null)
 const scrollContainer = ref<HTMLDivElement | null>(null)
 const generating = ref(false)
+const generatingMode = ref<'save' | 'download'>('download')
 const templateReady = ref(false)
 const lastGenerated = ref<{ urls: string[]; recordId?: number } | null>(null)
 const manualPasteOpen = ref(false)
 const manualPasteText = ref('')
 const zoomLevel = ref(1)
+const panning = ref(false)
+let panState: { pointerId: number; x: number; y: number; left: number; top: number } | null = null
 const canvasWidth = ref(800)
 const canvasHeight = ref(1000)
 const displayWidth = computed(() => Math.round(canvasWidth.value * zoomLevel.value))
@@ -742,6 +728,58 @@ function zoomOut() {
   zoomLevel.value = Math.max(zoomLevel.value - 0.2, 0.2)
 }
 
+function onCanvasWheel(e: WheelEvent) {
+  const container = scrollContainer.value
+  if (!container) return
+  e.preventDefault()
+  const factor = e.deltaY < 0 ? 1.1 : 1 / 1.1
+  const next = Math.min(3, Math.max(0.2, zoomLevel.value * factor))
+  if (Math.abs(next - zoomLevel.value) < 0.0001) return
+  const paper = container.querySelector('.ink-canvas-paper') as HTMLElement | null
+  const oldRect = paper?.getBoundingClientRect()
+  const relX = oldRect ? (e.clientX - oldRect.left) / oldRect.width : 0.5
+  const relY = oldRect ? (e.clientY - oldRect.top) / oldRect.height : 0.5
+  zoomLevel.value = next
+  void nextTick(() => {
+    const newRect = paper?.getBoundingClientRect()
+    if (!newRect) return
+    const dx = (e.clientX - newRect.left) - relX * newRect.width
+    const dy = (e.clientY - newRect.top) - relY * newRect.height
+    container.scrollLeft += dx
+    container.scrollTop += dy
+  })
+}
+
+function onPanStart(e: PointerEvent) {
+  if (e.pointerType === 'touch' || e.button !== 0) return
+  const container = scrollContainer.value
+  if (!container) return
+  panState = {
+    pointerId: e.pointerId,
+    x: e.clientX,
+    y: e.clientY,
+    left: container.scrollLeft,
+    top: container.scrollTop,
+  }
+  panning.value = true
+  container.setPointerCapture?.(e.pointerId)
+}
+
+function onPanMove(e: PointerEvent) {
+  if (!panState || e.pointerId !== panState.pointerId) return
+  const container = scrollContainer.value
+  if (!container) return
+  container.scrollLeft = panState.left - (e.clientX - panState.x)
+  container.scrollTop = panState.top - (e.clientY - panState.y)
+}
+
+function onPanEnd(e: PointerEvent) {
+  if (!panState || e.pointerId !== panState.pointerId) return
+  scrollContainer.value?.releasePointerCapture?.(e.pointerId)
+  panning.value = false
+  panState = null
+}
+
 function isControlInvalid(ctrl: FormControl): boolean {
   const value = values[ctrl.id]
   const isVisible = ctx.getGroupDisplay(ctrl.id) !== 'none'
@@ -792,7 +830,7 @@ function firstInvalidPageIndex(): number {
   return activePageIndex.value
 }
 
-function validateAndCollectFields(): {
+function validateAndCollectFields(collectLayers = true): {
   fields: Record<string, any>
   textLayerDataURL: string
   pageTextLayers: Record<string, string>
@@ -817,19 +855,21 @@ function validateAndCollectFields(): {
 
   const pageTextLayers: Record<string, string> = {}
   let firstLayer = ''
-  pages.value.forEach((page, pIdx) => {
-    const pageControls = controlsForPage(controls.value, pages.value, pIdx)
-    const layer = generateTextLayerDataURL({
-      width: page.width,
-      height: page.height,
-      controls: pageControls,
-      getValue: (id) => values[id],
-      isVisible: (id) => ctx.getGroupDisplay(id) !== 'none',
+  if (collectLayers) {
+    pages.value.forEach((page, pIdx) => {
+      const pageControls = controlsForPage(controls.value, pages.value, pIdx)
+      const layer = generateTextLayerDataURL({
+        width: page.width,
+        height: page.height,
+        controls: pageControls,
+        getValue: (id) => values[id],
+        isVisible: (id) => ctx.getGroupDisplay(id) !== 'none',
+      })
+      const key = buildPageKey(page, pIdx)
+      pageTextLayers[key] = layer
+      if (pIdx === 0) firstLayer = layer
     })
-    const key = buildPageKey(page, pIdx)
-    pageTextLayers[key] = layer
-    if (pIdx === 0) firstLayer = layer
-  })
+  }
 
   const fields: Record<string, any> = {}
   for (const ctrl of controls.value) {
@@ -840,17 +880,17 @@ function validateAndCollectFields(): {
 }
 
 async function saveFields() {
-  const data = validateAndCollectFields()
+  if (generating.value) return
+  const data = validateAndCollectFields(false)
   if (!data) return
 
-  if (generating.value) return
   generating.value = true
+  generatingMode.value = 'save'
   try {
     const res = await api.signTemplate(parseInt(templateId), {
       fields: data.fields,
-      text_layer_data_url: data.textLayerDataURL,
-      page_text_layers: data.pageTextLayers,
       record_id: currentRecordId.value,
+      save_only: true,
     })
     rememberRecord(res.record_id)
     lastGenerated.value = null
@@ -901,6 +941,7 @@ async function downloadLastResult() {
 async function generateAndDownload() {
   if (generating.value) return
   generating.value = true
+  generatingMode.value = 'download'
   try {
     const data = validateAndCollectFields()
     if (!data) return
@@ -925,9 +966,11 @@ async function generateAndDownload() {
 }
 
 onMounted(() => {
+  scrollContainer.value?.addEventListener('wheel', onCanvasWheel, { passive: false })
   init()
 })
 onBeforeUnmount(() => {
+  scrollContainer.value?.removeEventListener('wheel', onCanvasWheel)
   if (_rafId) cancelAnimationFrame(_rafId)
   bgLoadToken++
   currentBgImg = null

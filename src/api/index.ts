@@ -398,6 +398,7 @@ export const api = {
       text_layer_data_url?: string
       page_text_layers?: Record<string, string>
       record_id?: number
+      save_only?: boolean
     },
   ) =>
     request<{ image_url?: string; image_urls?: string[]; record_id?: number }>(
@@ -408,6 +409,7 @@ export const api = {
           text_layer_data: data.text_layer_data_url ?? '',
           page_text_layers: data.page_text_layers,
           record_id: data.record_id,
+          save_only: data.save_only || undefined,
         }),
       },
     ),

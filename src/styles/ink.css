@@ -2591,7 +2591,7 @@ body {
 .ink-sign-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .ink-sign-tip {
@@ -2624,6 +2624,11 @@ body {
   min-height: 0;
   overflow: auto;
   padding: 28px;
+  cursor: grab;
+}
+
+.ink-canvas-scroll.is-dragging {
+  cursor: grabbing;
 }
 
 .ink-canvas-paper {
@@ -3641,8 +3646,8 @@ canvas {
 .ink-sign-page-body {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding-top: 12px;
+  gap: 20px;
+  padding-top: 14px;
 }
 
 .ink-sign-page-empty {
