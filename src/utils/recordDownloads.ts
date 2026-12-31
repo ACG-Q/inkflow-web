@@ -135,10 +135,12 @@ export async function buildImagesBundle(
   pngName: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<ImageBundleResult> {
-  if (urls.length <= 1) {
-    const url = urls[0] || ''
-    const res = url ? await fetchImpl(url) : null
-    if (!res || !res.ok) throw new Error('下载图片失败')
+  if (urls.length === 0) {
+    throw new Error('该记录暂无签署图片，请返回签署页重新保存生成')
+  }
+  if (urls.length === 1) {
+    const res = await fetchImpl(urls[0])
+    if (!res.ok) throw new Error('下载图片失败')
     return { blob: await res.blob(), filename: pngName, multi: false }
   }
   const responses = await Promise.all(urls.map(async (url, i) => {

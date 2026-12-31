@@ -56,6 +56,10 @@ describe('签署记录多页下载', () => {
     expect(text).toContain('协议_1_p2.png')
   })
 
+  it('无图片记录给出明确的重新保存提示', async () => {
+    await expect(buildImagesBundle([], '协议_1.png')).rejects.toThrow('暂无签署图片')
+  })
+
   it('多页下载并行发起所有图片请求', async () => {
     const resolvers: Array<() => void> = []
     const fetchMock = vi.fn(() => new Promise<Response>((resolve) => {

@@ -37,7 +37,7 @@
           :disabled="generating || !templateReady"
           @click="saveFields"
         >
-          <InkTooltip text="保存当前填写的表单内容">
+          <InkTooltip text="保存表单并生成签署图片（不自动下载）">
             <span class="inline-flex items-center gap-1.5">
               <InkSpinner v-if="generating" size="sm" />
               <Icon v-else name="save" :size="14" />
@@ -181,7 +181,7 @@
         </div>
 
         <p class="ink-sign-tip">
-          带 <span class="ink-req">*</span> 为必填项。「保存」仅暂存填写内容，「保存并下载」会生成全部页面签署图片并自动归档。
+          带 <span class="ink-req">*</span> 为必填项。「保存」会保存表单并生成签署图片，「保存并下载」会生成全部页面签署图片并自动下载。
         </p>
       </aside>
 
@@ -347,6 +347,7 @@ import {
   type ResolvedTemplatePage,
 } from '@/utils/templatePages'
 import { buildImagesBundle, triggerBlobDownload } from '@/utils/recordDownloads'
+import { buildSignPayload } from '@/utils/signPayload'
 import { showToast } from '@/composables/useToast'
 import type { Control as TemplateControl, Rule as TemplateRule } from '@/types'
 import Icon from '@/components/Icon.vue'
@@ -901,23 +902,27 @@ function validateAndCollectFields(collectLayers = true): {
 
 async function saveFields() {
   if (generating.value) return
-  const data = validateAndCollectFields(false)
+  const data = validateAndCollectFields()
   if (!data) return
 
   generating.value = true
   generatingMode.value = 'save'
   try {
-    const res = await api.signTemplate(parseInt(templateId), {
-      fields: data.fields,
-      record_id: currentRecordId.value,
-      save_only: true,
-    })
+    const res = await api.signTemplate(
+      parseInt(templateId),
+      buildSignPayload({
+        fields: data.fields,
+        textLayerDataURL: data.textLayerDataURL,
+        pageTextLayers: data.pageTextLayers,
+        recordId: currentRecordId.value,
+      }),
+    )
     rememberRecord(res.record_id)
     lastGenerated.value = null
     showToast(
       res.record_id
-        ? `表单已保存为记录 #${res.record_id}；如需签署文件请点击「保存并下载」`
-        : '表单已保存；如需签署文件请点击「保存并下载」',
+        ? `表单已保存为记录 #${res.record_id}，签署图片已生成，可在后台记录中下载`
+        : '表单已保存，签署图片已生成',
       'success',
     )
   } catch (err) {
@@ -966,13 +971,15 @@ async function generateAndDownload() {
     const data = validateAndCollectFields()
     if (!data) return
 
-    const res = await api.signTemplate(parseInt(templateId), {
-      fields: data.fields,
-      text_layer_data_url: data.textLayerDataURL,
-      page_text_layers: data.pageTextLayers,
-      record_id: currentRecordId.value,
-      paper_texture: true,
-    })
+    const res = await api.signTemplate(
+      parseInt(templateId),
+      buildSignPayload({
+        fields: data.fields,
+        textLayerDataURL: data.textLayerDataURL,
+        pageTextLayers: data.pageTextLayers,
+        recordId: currentRecordId.value,
+      }),
+    )
     rememberRecord(res.record_id)
     const urls = res.image_urls?.length ? res.image_urls : (res.image_url ? [res.image_url] : [])
     if (urls.length) {
